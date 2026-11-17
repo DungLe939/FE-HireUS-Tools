@@ -11,7 +11,7 @@ The UI uses Vietnamese copy from a feature-local message file and the shared Hir
 ## Technical Context
 
 - **Language/Version**: TypeScript 5.9.3 (lockfile); runtime Node.js 24.15.0.
-- **Primary Dependencies**: Existing Next.js 16.4.3, React 19.3.0 and React DOM 19.3.0. No new dependencies.
+- **Primary Dependencies**: Existing Next.js 16.4.6, React 19.3.0 and React DOM 19.3.0. No new dependencies.
 - **Storage**: In-memory React state for the current page session only; reload restores synthetic demo data.
 - **Testing**: No test framework or test script exists. Verify interactions manually and run npm run lint, npx tsc --noEmit and npm run build.
 - **Target Platform**: Next.js App Router web application; desktop, tablet and mobile browsers.

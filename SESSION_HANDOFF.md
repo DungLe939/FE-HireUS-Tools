@@ -35,7 +35,8 @@ Giữ giao diện tiếng Việt. Hai pane editor/preview và mobile switcher ph
 
 ## 4. Quyết định kỹ thuật đã chốt
 
-- Next.js 16.4.3, React/React DOM 19.3.0, TypeScript 5.9.3, npm, App Router, alias @/*; không dùng Tailwind.
+- Next.js 16.4.6, React/React DOM 19.3.0, TypeScript 5.9.3, npm, App Router, alias @/*; không dùng Tailwind.
+- Đã pin next và eslint-config-next ở 16.4.6 trong package.json cùng package-lock.json để nhận bản vá bảo mật và giữ đồng bộ rule lint với framework.
 - Tên đầy đủ là trường bắt buộc duy nhất; UI lát cắt này dùng tiếng Việt.
 - Frontend không tự định nghĩa API: Backend sở hữu contract. contracts/README.md hiện chỉ có hướng dẫn, chưa có schema CV/Profile/OpenAPI.
 - Dữ liệu là demo trong memory; không giả lập lưu thành công hay tích hợp tài khoản.
