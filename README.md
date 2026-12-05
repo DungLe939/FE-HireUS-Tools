@@ -2,6 +2,8 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+Các biến môi trường dành cho máy phát triển nằm trong [.env.example](.env.example). Sao chép thành `.env.local` và điền URL, publishable key của Supabase khi làm việc với Auth. Mẫu dùng cổng 3000 cho Next.js và 3001 cho API.
+
 First, run the development server:
 
 ```bash
