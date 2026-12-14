@@ -1,0 +1,83 @@
+/* Khung App Shell 3 cột nối liền sát mép theo đúng quy chuẩn ui_context.md */
+.frame {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--hairline);
+  min-height: 100vh;
+  width: 100%;
+}
+
+/* Cột thanh điều hướng biểu tượng bên trái rộng 72px, nền --surface */
+.rail {
+  width: 72px;
+  flex: 0 0 72px;
+  background: var(--surface);
+  padding: var(--space-4) 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+/* Biểu trưng thương hiệu HireUS ở đỉnh rail */
+.logoMark {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-row);
+  background: var(--ember-core);
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.railItems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.railBtn {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-row);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-ash);
+  background: transparent;
+  transition: filter var(--ease-btn), background-color var(--ease-btn);
+}
+
+.railBtn:hover {
+  filter: brightness(0.95);
+  background: var(--hairline);
+}
+
+.railBtnActive {
+  background: var(--soft-ember);
+  color: var(--ember-core);
+}
+
+.railBtnActive:hover {
+  background: var(--soft-ember);
+}
+
+/* Dưới 900px: rail chuyển thành thanh ngang phía trên để giữ đường phân cách 1px */
+@media (max-width: 900px) {
+  .rail {
+    width: 100%;
+    flex: 1 1 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .railItems {
+    flex-direction: row;
+  }
+}

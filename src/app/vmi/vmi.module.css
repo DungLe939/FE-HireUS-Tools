@@ -1,0 +1,542 @@
+/*
+ * Bộ kiểu dùng chung cho toàn bộ các màn hình VMI (/vmi, /mic-check, /room, /report).
+ * Tuân thủ nghiêm ngặt tokens.css và ui_context.md: không hard-code mã màu, không bóng đổ cứng.
+ */
+
+/* Cột danh sách (VMI-F06) và cột chi tiết (VMI-F01) trong App Shell nối liền */
+.listColumn {
+  flex: 1 1 320px;
+  max-width: 420px;
+  background: var(--ash-white);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.detailColumn {
+  flex: 999 1 480px;
+  background: var(--ash-white);
+  padding: var(--space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* Cột đơn toàn màn hình cho các bước tập trung: Kiểm tra micro, Phòng phỏng vấn, Báo cáo */
+.singleColumn {
+  flex: 1 1 480px;
+  background: var(--ash-white);
+  padding: var(--space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.narrowWrap {
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* Nhãn mục theo phong cách Swiss: (01) Lịch sử phiên */
+.sectionLabel {
+  font-size: var(--text-section);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-ash);
+  line-height: 1.3;
+}
+
+.pageTitle {
+  font-size: var(--text-page);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--charred-ash);
+}
+
+.detailTitle {
+  font-size: var(--text-detail);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--charred-ash);
+}
+
+.caption {
+  font-size: var(--text-caption);
+  color: var(--muted-ash);
+  line-height: 1.5;
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.headerTitles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.actionGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Thanh chip lọc trạng thái trong cột danh sách */
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: var(--surface);
+  color: var(--charred-ash);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity var(--ease-btn), background-color var(--ease-btn);
+}
+
+.chip:hover {
+  opacity: 0.85;
+}
+
+.chipActive {
+  background: var(--charred-ash);
+  color: var(--ash-white);
+}
+
+/* Danh sách dòng lịch sử phiên */
+.sessionList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sessionRow {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: var(--radius-row);
+  padding: var(--space-3);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+  transition: background-color var(--ease-btn), border-color var(--ease-btn);
+}
+
+.sessionRow:hover {
+  background: var(--surface);
+}
+
+.sessionRowSelected {
+  background: var(--soft-ember);
+  border-color: var(--hairline);
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--charred-ash);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.sessionRowSelected .avatar {
+  background: var(--spark-ash);
+}
+
+.rowBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rowTitle {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--charred-ash);
+}
+
+.rowSub {
+  font-size: var(--text-caption);
+  color: var(--muted-ash);
+}
+
+.rowMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+/* Nhãn trạng thái ngữ nghĩa (luôn có chữ rõ ràng, đạt tương phản 4.5:1) */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 26px;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.pillNeutral {
+  background: var(--surface);
+  color: var(--charred-ash);
+}
+
+.pillSoftEmber {
+  background: var(--soft-ember);
+  color: var(--ember-core);
+}
+
+.pillDanger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+.pillWarning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.pillSuccess {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+/* Thẻ nội dung tiêu chuẩn: mặc định (--surface) và viền mảnh (--ash-white + 1px --hairline) */
+.cardSurface {
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardOutlined {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--hairline);
+  background: var(--ash-white);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardTitle {
+  font-size: var(--text-card);
+  font-weight: 600;
+  color: var(--charred-ash);
+}
+
+/* Biểu mẫu thiết lập và nhập liệu */
+.formGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.field {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fieldFull {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--charred-ash);
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--border);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  padding: 0 var(--space-3);
+}
+
+.input,
+.select {
+  height: 44px;
+}
+
+.textarea {
+  min-height: 150px;
+  padding: var(--space-3);
+  line-height: 1.55;
+  resize: vertical;
+}
+
+/* Hộp thông báo trạng thái rõ ràng (Lỗi, Cảnh báo, Thành công) */
+.bannerDanger,
+.bannerWarning,
+.bannerSuccess,
+.bannerInfo {
+  border-radius: var(--radius-row);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-body);
+}
+
+.bannerDanger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+.bannerWarning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.bannerSuccess {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.bannerInfo {
+  background: var(--surface);
+  color: var(--charred-ash);
+}
+
+.bannerHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+/* Khối skeleton tải dữ liệu dùng đúng nền --surface */
+.skeleton {
+  height: 64px;
+  border-radius: var(--radius-row);
+  background: var(--surface);
+}
+
+.emptyBox {
+  border-radius: var(--radius-row);
+  border: 1px solid var(--hairline);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+/* Thanh đo cường độ tín hiệu micro real-time (VMI-F02 và VMI-F03) */
+.meterTrack {
+  width: 100%;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--hairline);
+  overflow: hidden;
+}
+
+.meterFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--blazing-ember);
+  transition: width 80ms linear;
+}
+
+/* Dải sóng âm tối giản cho phòng phỏng vấn */
+.waveBars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: 44px;
+}
+
+.waveBar {
+  width: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--blazing-ember);
+  min-height: 6px;
+  transition: height 90ms linear;
+}
+
+/* Dải chỉ số báo cáo (Stat Strip: 1 ô --heat-bg duy nhất + 3 ô điểm thành phần) */
+.statStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--hairline);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-container);
+  overflow: hidden;
+}
+
+.statCell {
+  flex: 1 1 180px;
+  background: var(--ash-white);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.statCellFeatured {
+  position: relative;
+  overflow: hidden;
+  flex: 1.4 1 240px;
+  background: var(--ember-core);
+  color: var(--white);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.statGlow {
+  position: absolute;
+  inset: -30px;
+  background: var(--heat-bg);
+  filter: blur(16px);
+  z-index: 0;
+}
+
+.statFeaturedInner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bigNumber {
+  font-size: var(--text-big);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.bigUnit {
+  font-size: 20px;
+  font-weight: 400;
+}
+
+/* Thanh tab chuẩn ui_context.md với gạch chân 2px --blazing-ember */
+.tabBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.tabBtn {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: var(--space-3) 0;
+  margin-bottom: -1px;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--muted-ash);
+  cursor: pointer;
+}
+
+.tabBtnActive {
+  color: var(--charred-ash);
+  border-bottom-color: var(--blazing-ember);
+}
+
+.bulletList {
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.turnCard {
+  border-radius: var(--radius-row);
+  border: 1px solid var(--hairline);
+  background: var(--ash-white);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.checkboxLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+  font-size: var(--text-body);
+  color: var(--charred-ash);
+}
+
+.checkboxLabel input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--ember-core);
+}
+
+@media (max-width: 900px) {
+  .listColumn {
+    max-width: none;
+  }
+
+  .detailColumn,
+  .singleColumn {
+    padding: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meterFill,
+  .waveBar {
+    transition: none;
+  }
+}
