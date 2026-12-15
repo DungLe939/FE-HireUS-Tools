@@ -13,6 +13,11 @@ import {
   VmiApiError,
 } from "@/lib/vmi/api-client";
 import {
+  loadPreferredMicDeviceId,
+  requestMicrophoneStream,
+  savePreferredMicDeviceId,
+} from "@/lib/vmi/audio-prefs";
+import {
   formatSeconds,
   LANGUAGE_LABELS,
   LEVEL_LABELS,
@@ -35,8 +40,18 @@ interface InterviewRoomClientProps {
   sessionId: string;
 }
 
+// Trạng thái đồng bộ giọng đọc TTS và hiển thị văn bản cho đúng một mã câu hỏi.
+interface QuestionTtsState {
+  questionId: string;
+  status: "playing" | "blocked" | "ready" | "fallback";
+  notice: string | null;
+}
+
 // Giới hạn thu âm 195 giây theo backend (180 giây trả lời chuẩn + 15 giây dự phòng).
 const MAX_RECORD_SECONDS = 195;
+
+// Ngưỡng biên độ tối thiểu (RMS chuẩn hóa) để phát hiện micro bị tắt tiếng hoàn toàn trước khi gửi sang Whisper.
+const MIN_SPEECH_PEAK_RMS = 0.0015;
 
 // Chọn định dạng MIME ghi âm tương thích tốt nhất với MediaRecorder của trình duyệt hiện tại.
 function pickRecorderMime(): string | undefined {
@@ -47,38 +62,40 @@ function pickRecorderMime(): string | undefined {
   return undefined;
 }
 
-// Khóa lưu bản nháp câu trả lời vào sessionStorage để không mất nội dung khi làm mới trang.
-function draftStorageKey(sessionId: string, questionId: string): string {
-  return `hireus-vmi-draft:${sessionId}:${questionId}`;
-}
-
-// Phòng phỏng vấn giọng nói theo lượt (VMI-F03): phát audio câu hỏi, ghi âm, sửa bản nháp STT, nộp đáp án và khôi phục khi AI lỗi.
+// Phòng phỏng vấn giọng nói thuần (VMI-F03): đồng bộ phát TTS với hiển thị câu hỏi, ghi âm dùng đúng micro đã kiểm tra và tự chuyển câu khi ngừng ghi âm.
 export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
   const router = useRouter();
   const [session, setSession] = useState<VmiSessionDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Trạng thái phát âm thanh câu hỏi (VieNeu TTS).
-  const [audioLoading, setAudioLoading] = useState<boolean>(false);
-  const [audioPlaying, setAudioPlaying] = useState<boolean>(false);
-  const [audioNotice, setAudioNotice] = useState<string | null>(null);
+  // Trạng thái phát âm thanh câu hỏi (VieNeu TTS) và cache WAV theo questionId để phát lại không bị trễ.
+  const [ttsState, setTtsState] = useState<QuestionTtsState | null>(null);
+  const [replayingAudio, setReplayingAudio] = useState<boolean>(false);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const audioBlobUrlRef = useRef<string | null>(null);
+  const audioBlobCacheRef = useRef<Map<string, Blob>>(new Map());
 
-  // Trạng thái thu âm, sóng âm real-time và bản nháp văn bản.
+  // Trạng thái thiết bị micro đang dùng (khởi tạo từ lựa chọn đã kiểm tra ở bước mic-check).
+  const [micDevices, setMicDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>(() => loadPreferredMicDeviceId());
+
+  // Trạng thái thu âm, sóng âm real-time và tiến trình nhận diện + chuyển câu tự động.
   const [recording, setRecording] = useState<boolean>(false);
   const [recordSeconds, setRecordSeconds] = useState<number>(0);
   const [waveBars, setWaveBars] = useState<number[]>([8, 12, 16, 10, 14, 18, 12, 8]);
-  const [transcribing, setTranscribing] = useState<boolean>(false);
+  const [processingPhase, setProcessingPhase] = useState<"idle" | "transcribing" | "submitting">("idle");
   const [sttError, setSttError] = useState<string | null>(null);
-  const [draftText, setDraftText] = useState<string>("");
 
-  // Đồng hồ mốc thời gian hiện tại (cập nhật mỗi giây để tính thời lượng câu hỏi mà không cần setState đồng bộ trong effect).
+  // Lưu nội bộ câu trả lời đã nhận diện trong trường hợp gửi mạng lỗi tạm thời (không hiển thị/cho chỉnh tay).
+  const [hasRetryableAnswer, setHasRetryableAnswer] = useState<boolean>(false);
+  const pendingAnswerRef = useRef<{ questionId: string; text: string } | null>(null);
+
+  // Đồng hồ mốc thời gian hiện tại (chỉ tính thời lượng sau khi câu hỏi thực sự hiện và phát giọng đọc).
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [revealedAtMs, setRevealedAtMs] = useState<number | null>(null);
 
-  // Trạng thái nộp câu trả lời, khôi phục khi AI lỗi (FR-VMI-27) và kết thúc sớm (FR-VMI-16).
-  const [submitting, setSubmitting] = useState<boolean>(false);
+  // Trạng thái lỗi nộp đáp án, khôi phục khi AI lỗi (FR-VMI-27) và kết thúc sớm (FR-VMI-16).
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [pendingNextQuestion, setPendingNextQuestion] = useState<boolean>(false);
   const [retryingNext, setRetryingNext] = useState<boolean>(false);
@@ -90,22 +107,36 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const recordingPeakRef = useRef<number>(0);
+  const cancelRecordingRef = useRef<boolean>(false);
 
-  // Tìm lượt câu hỏi đang mở (lượt cuối chưa có câu trả lời).
+  // Tìm lượt câu hỏi đang mở (lượt cuối cùng trong transcript).
   const currentTurn: VmiTranscriptTurn | null = session?.transcript.length
     ? session.transcript[session.transcript.length - 1]
     : null;
   const activeQuestionId = currentTurn?.questionId ?? null;
 
-  // Dọn tài nguyên phát TTS và thu âm khi chuyển câu hoặc rời khỏi phòng phỏng vấn.
+  // Suy dẫn đồng bộ hiển thị câu hỏi trực tiếp từ ttsState để câu mới không bao giờ hiện chữ trước khi TTS sẵn sàng.
+  const isTtsMatched = Boolean(activeQuestionId && ttsState?.questionId === activeQuestionId);
+  const isAudioLoading = Boolean(
+    activeQuestionId && !pendingNextQuestion && currentTurn?.answerText === undefined && !isTtsMatched,
+  );
+  const isAudioBlocked = isTtsMatched && ttsState?.status === "blocked";
+  const isAudioPlaying = isTtsMatched && ttsState?.status === "playing";
+  const isQuestionRevealed = isTtsMatched && ttsState?.status !== "blocked";
+  const audioNotice = isTtsMatched ? (ttsState?.notice ?? null) : null;
+  const isProcessing = processingPhase !== "idle";
+
+  // Dừng phát audio TTS hiện tại nếu đang chạy.
   const stopPlayback = useCallback(() => {
     if (audioElRef.current) {
       audioElRef.current.pause();
       audioElRef.current.currentTime = 0;
     }
-    setAudioPlaying(false);
+    setTtsState(prev => (prev && prev.status === "playing" ? { ...prev, status: "ready" } : prev));
   }, []);
 
+  // Giải phóng triệt để MediaStream, AudioContext và vòng lặp vẽ sóng âm sau khi dừng ghi âm hoặc rời trang.
   const cleanupRecorder = useCallback(() => {
     if (rafRef.current !== null) {
       window.cancelAnimationFrame(rafRef.current);
@@ -121,22 +152,6 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
     }
     setWaveBars([8, 12, 16, 10, 14, 18, 12, 8]);
   }, []);
-
-  // Khôi phục bản nháp đã lưu của câu hỏi đang mở từ sessionStorage.
-  const restoreDraftForTurn = useCallback(
-    (questionId: string | undefined) => {
-      if (!questionId) {
-        setDraftText("");
-        return;
-      }
-      try {
-        setDraftText(sessionStorage.getItem(draftStorageKey(sessionId, questionId)) ?? "");
-      } catch {
-        setDraftText("");
-      }
-    },
-    [sessionId],
-  );
 
   // Áp dụng dữ liệu phiên vừa tải từ backend vào state phòng phỏng vấn.
   const applySessionDetail = useCallback(
@@ -155,28 +170,28 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
       setPendingNextQuestion(isPending);
       setSubmitError(null);
       setSttError(null);
-      restoreDraftForTurn(isPending ? undefined : last?.questionId);
+      setHasRetryableAnswer(false);
+      pendingAnswerRef.current = null;
     },
-    [router, sessionId, restoreDraftForTurn],
+    [router, sessionId],
   );
 
-  // Tải lại phiên sau khi nộp câu trả lời hoặc khôi phục câu tiếp theo.
+  // Tải lại phiên sau khi nộp câu trả lời hoặc khôi phục câu hỏi tiếp theo.
   const refreshSession = useCallback(async () => {
-    setLoading(true);
     setLoadError(null);
     try {
       const detail = await getVmiSession(sessionId);
       applySessionDetail(detail);
     } catch (error: unknown) {
       setLoadError(error instanceof VmiApiError ? error.message : "Không tải được phòng phỏng vấn.");
-    } finally {
-      setLoading(false);
     }
   }, [sessionId, applySessionDetail]);
 
-  // Tải dữ liệu phiên ban đầu khi vào phòng (chỉ setState sau khi Promise hoàn tất).
+  // Tải dữ liệu phiên ban đầu và danh sách thiết bị micro hiện có khi vào phòng.
   useEffect(() => {
     let active = true;
+    const blobCache = audioBlobCacheRef.current;
+
     getVmiSession(sessionId)
       .then(detail => {
         if (active) applySessionDetail(detail);
@@ -187,6 +202,18 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
       .finally(() => {
         if (active) setLoading(false);
       });
+
+    if (navigator.mediaDevices?.enumerateDevices) {
+      navigator.mediaDevices
+        .enumerateDevices()
+        .then(list => {
+          if (active) setMicDevices(list.filter(device => device.kind === "audioinput"));
+        })
+        .catch(() => {
+          // Bỏ qua nếu trình duyệt chưa cấp quyền liệt kê tên thiết bị.
+        });
+    }
+
     return () => {
       active = false;
       stopPlayback();
@@ -194,34 +221,24 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
       if (audioBlobUrlRef.current) {
         URL.revokeObjectURL(audioBlobUrlRef.current);
       }
+      blobCache.clear();
     };
   }, [sessionId, applySessionDetail, stopPlayback, cleanupRecorder]);
 
-  // Lưu bản nháp câu trả lời vào sessionStorage khi người dùng chỉnh sửa.
-  const handleDraftChange = (value: string) => {
-    setDraftText(value);
-    if (!activeQuestionId) return;
-    try {
-      sessionStorage.setItem(draftStorageKey(sessionId, activeQuestionId), value);
-    } catch {
-      // Bỏ qua nếu trình duyệt chặn sessionStorage.
-    }
-  };
-
-  // Cập nhật đồng hồ hiện tại mỗi giây khi đang có câu hỏi mở.
+  // Cập nhật đồng hồ đếm thời lượng cho câu hỏi đang mở (chỉ chạy sau khi câu hỏi đã hiện cùng giọng đọc).
   useEffect(() => {
-    if (!currentTurn?.askedAt || pendingNextQuestion) return;
+    if (!isQuestionRevealed || pendingNextQuestion) return;
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [currentTurn?.askedAt, pendingNextQuestion]);
+  }, [isQuestionRevealed, pendingNextQuestion]);
 
   const elapsedSeconds =
-    currentTurn?.askedAt && !pendingNextQuestion
-      ? Math.max(0, Math.floor((nowMs - new Date(currentTurn.askedAt).getTime()) / 1000))
+    isQuestionRevealed && revealedAtMs !== null && !pendingNextQuestion
+      ? Math.max(0, Math.floor((nowMs - revealedAtMs) / 1000))
       : 0;
 
-  // Tạo đối tượng Audio mới để phát WAV câu hỏi và gán lại ref sạch (tuân thủ react-hooks/immutability).
-  const startAudioElement = useCallback((wavBlob: Blob) => {
+  // Tạo đối tượng Audio từ WAV Blob và gắn sự kiện đồng bộ kết thúc phát.
+  const createAudioFromBlob = useCallback((questionId: string, wavBlob: Blob) => {
     if (audioElRef.current) {
       audioElRef.current.pause();
     }
@@ -232,82 +249,167 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
     audioBlobUrlRef.current = nextUrl;
 
     const freshAudio = new Audio(nextUrl);
-    freshAudio.onended = () => setAudioPlaying(false);
-    freshAudio.onerror = () => setAudioPlaying(false);
+    freshAudio.onended = () => {
+      setTtsState(prev => (prev?.questionId === questionId ? { ...prev, status: "ready" } : prev));
+    };
+    freshAudio.onerror = () => {
+      setTtsState(prev => (prev?.questionId === questionId ? { ...prev, status: "ready" } : prev));
+    };
     audioElRef.current = freshAudio;
     return freshAudio;
   }, []);
 
-  // Tải và phát âm thanh câu hỏi từ VieNeu TTS khi người dùng bấm nút Nghe / Nhắc lại (U002).
-  const playQuestionAudio = useCallback(
-    async (questionId: string) => {
-      stopPlayback();
-      setAudioLoading(true);
-      setAudioNotice(null);
-      try {
-        const response = await fetch(getQuestionAudioUrl(sessionId, questionId), { cache: "no-store" });
-        if (!response.ok) {
-          setAudioNotice("Dịch vụ đọc câu hỏi (TTS) hiện chưa bật hoặc tạm gián đoạn. Bạn vẫn có thể đọc câu hỏi trực tiếp trên màn hình.");
-          return;
-        }
-        const wavBlob = await response.blob();
-        const audio = startAudioElement(wavBlob);
-        try {
-          await audio.play();
-          setAudioPlaying(true);
-        } catch {
-          setAudioNotice("Trình duyệt chặn tự phát âm thanh. Bấm nút \"Nghe / Nhắc lại câu hỏi\" để phát thủ công.");
-        }
-      } catch {
-        setAudioNotice("Không tải được âm thanh câu hỏi. Bạn có thể đọc câu hỏi và tiếp tục trả lời.");
-      } finally {
-        setAudioLoading(false);
-      }
-    },
-    [sessionId, stopPlayback, startAudioElement],
-  );
-
-  // Tự động tải và phát âm thanh câu hỏi mới ngay khi câu hỏi xuất hiện (setState chỉ nằm sau await).
+  // Tải xong WAV từ VieNeu TTS rồi mới bắt đầu phát và hiển thị văn bản câu hỏi cùng một thời điểm.
   useEffect(() => {
     if (!activeQuestionId || pendingNextQuestion || currentTurn?.answerText !== undefined) return;
     let active = true;
-    const autoLoadAudio = async () => {
+
+    const loadAndRevealQuestion = async () => {
       try {
-        const response = await fetch(getQuestionAudioUrl(sessionId, activeQuestionId), { cache: "no-store" });
-        if (!active) return;
-        if (!response.ok) {
-          setAudioNotice("Dịch vụ đọc câu hỏi (TTS) hiện chưa bật hoặc tạm gián đoạn. Bạn vẫn có thể đọc câu hỏi trực tiếp trên màn hình.");
-          return;
+        let wavBlob = audioBlobCacheRef.current.get(activeQuestionId);
+        if (!wavBlob) {
+          const response = await fetch(getQuestionAudioUrl(sessionId, activeQuestionId), { cache: "no-store" });
+          if (!active) return;
+          if (!response.ok) {
+            setRevealedAtMs(Date.now());
+            setNowMs(Date.now());
+            setTtsState({
+              questionId: activeQuestionId,
+              status: "fallback",
+              notice: "Dịch vụ đọc câu hỏi (TTS) tạm gián đoạn. Bạn có thể đọc câu hỏi và trả lời bằng giọng nói.",
+            });
+            return;
+          }
+          wavBlob = await response.blob();
+          if (!active) return;
+          audioBlobCacheRef.current.set(activeQuestionId, wavBlob);
         }
-        const wavBlob = await response.blob();
-        if (!active) return;
-        const audio = startAudioElement(wavBlob);
+
+        const audio = createAudioFromBlob(activeQuestionId, wavBlob);
         try {
           await audio.play();
-          if (active) setAudioPlaying(true);
+          if (!active) return;
+          // Chỉ hiển thị văn bản câu hỏi đúng khoảnh khắc audio.play() bắt đầu phát tiếng.
+          const startedAt = Date.now();
+          setRevealedAtMs(startedAt);
+          setNowMs(startedAt);
+          setTtsState({ questionId: activeQuestionId, status: "playing", notice: null });
         } catch {
-          if (active) {
-            setAudioNotice("Trình duyệt chặn tự phát âm thanh. Bấm nút \"Nghe / Nhắc lại câu hỏi\" để phát thủ công.");
-          }
+          if (!active) return;
+          // Trình duyệt chặn autoplay: giữ câu hỏi ở trạng thái chờ bấm để phát âm thanh và hiện chữ cùng lúc (0ms trễ).
+          setTtsState({
+            questionId: activeQuestionId,
+            status: "blocked",
+            notice: "Trình duyệt chặn tự phát âm thanh. Bấm \"Bắt đầu nghe câu hỏi\" để vừa nghe vừa xem câu hỏi cùng lúc.",
+          });
         }
       } catch {
-        if (active) setAudioNotice("Không tải được âm thanh câu hỏi. Bạn có thể đọc câu hỏi và tiếp tục trả lời.");
+        if (!active) return;
+        const startedAt = Date.now();
+        setRevealedAtMs(startedAt);
+        setNowMs(startedAt);
+        setTtsState({
+          questionId: activeQuestionId,
+          status: "fallback",
+          notice: "Không tải được âm thanh câu hỏi. Bạn vẫn có thể đọc câu hỏi và trả lời bằng giọng nói.",
+        });
       }
     };
-    void autoLoadAudio();
+
+    void loadAndRevealQuestion();
     return () => {
       active = false;
     };
-  }, [sessionId, activeQuestionId, pendingNextQuestion, currentTurn?.answerText, startAudioElement]);
+  }, [sessionId, activeQuestionId, pendingNextQuestion, currentTurn?.answerText, createAudioFromBlob]);
 
-  // Dừng ghi âm và gửi tệp âm thanh sang Whisper STT để lấy bản nháp văn bản (FR-VMI-12/13).
+  // Phát lại câu hỏi từ WAV đã cache (hoặc phát lần đầu khi trình duyệt chặn autoplay) đồng bộ cùng hiển thị câu hỏi.
+  const playOrReplayQuestionAudio = useCallback(
+    async (questionId: string) => {
+      stopPlayback();
+      setReplayingAudio(true);
+      try {
+        let wavBlob = audioBlobCacheRef.current.get(questionId);
+        if (!wavBlob) {
+          const response = await fetch(getQuestionAudioUrl(sessionId, questionId), { cache: "no-store" });
+          if (!response.ok) {
+            const now = Date.now();
+            setRevealedAtMs(prev => prev ?? now);
+            setNowMs(now);
+            setTtsState({
+              questionId,
+              status: "fallback",
+              notice: "Dịch vụ đọc câu hỏi (TTS) hiện chưa bật hoặc tạm gián đoạn.",
+            });
+            return;
+          }
+          wavBlob = await response.blob();
+          audioBlobCacheRef.current.set(questionId, wavBlob);
+        }
+
+        const audio = createAudioFromBlob(questionId, wavBlob);
+        await audio.play();
+        const now = Date.now();
+        setRevealedAtMs(prev => prev ?? now);
+        setNowMs(now);
+        setTtsState({ questionId, status: "playing", notice: null });
+      } catch {
+        const now = Date.now();
+        setRevealedAtMs(prev => prev ?? now);
+        setNowMs(now);
+        setTtsState({
+          questionId,
+          status: "fallback",
+          notice: "Không thể phát âm thanh lúc này. Bạn có thể đọc câu hỏi và tiếp tục trả lời bằng giọng nói.",
+        });
+      } finally {
+        setReplayingAudio(false);
+      }
+    },
+    [sessionId, stopPlayback, createAudioFromBlob],
+  );
+
+  // Gửi câu trả lời đã nhận diện từ Whisper sang backend để tự động chuyển câu tiếp theo (không hiển thị bản nháp cho ứng viên sửa tay).
+  const submitTranscribedAnswer = useCallback(
+    async (questionId: string, answerText: string) => {
+      setProcessingPhase("submitting");
+      setSubmitError(null);
+      try {
+        const result = await submitVmiAnswer(sessionId, questionId, answerText);
+        pendingAnswerRef.current = null;
+        setHasRetryableAnswer(false);
+        if (result.completed || result.status === "ENDED") {
+          router.push(`/vmi/${sessionId}/report`);
+          return;
+        }
+        await refreshSession();
+      } catch (error: unknown) {
+        if (error instanceof VmiApiError && error.pendingNextQuestion) {
+          // Câu trả lời đã lưu an toàn; chuyển sang giao diện khôi phục câu tiếp theo (FR-VMI-27).
+          pendingAnswerRef.current = null;
+          setHasRetryableAnswer(false);
+          setPendingNextQuestion(true);
+          setSubmitError(error.message);
+        } else {
+          // Giữ nội bộ văn bản vừa nhận diện để người dùng có thể bấm thử gửi lại nếu mạng chập chờn.
+          pendingAnswerRef.current = { questionId, text: answerText };
+          setHasRetryableAnswer(true);
+          setSubmitError(error instanceof VmiApiError ? error.message : "Không thể gửi câu trả lời lúc này. Vui lòng thử lại.");
+        }
+      } finally {
+        setProcessingPhase("idle");
+      }
+    },
+    [sessionId, router, refreshSession],
+  );
+
+  // Dừng ghi âm (kích hoạt sự kiện onstop để tự động nhận diện Whisper và chuyển sang câu hỏi kế tiếp).
   const stopRecording = useCallback(() => {
     if (recorderRef.current && recorderRef.current.state !== "inactive") {
       recorderRef.current.stop();
     }
   }, []);
 
-  // Đếm thời gian thu âm và tự dừng khi chạm trần 195 giây.
+  // Đếm thời gian thu âm và tự dừng + gửi khi chạm trần 195 giây.
   useEffect(() => {
     if (!recording) return;
     const timer = setInterval(() => {
@@ -322,38 +424,70 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
     return () => clearInterval(timer);
   }, [recording, stopRecording]);
 
-  // Bắt đầu thu âm bằng MediaRecorder và hiển thị sóng âm real-time (tự tắt phát TTS trước khi thu).
+  // Bắt đầu thu âm bằng đúng micro đã chọn ở mic-check; tự nhận diện và chuyển câu ngay sau khi ngừng ghi âm.
   const startRecording = async () => {
+    if (!activeQuestionId || !isQuestionRevealed || isProcessing) return;
     stopPlayback();
     setSttError(null);
+    setSubmitError(null);
+    setHasRetryableAnswer(false);
+    pendingAnswerRef.current = null;
+    cancelRecordingRef.current = false;
 
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setSttError("Trình duyệt không hỗ trợ ghi âm. Bạn có thể nhập trực tiếp câu trả lời vào ô bản nháp.");
+      setSttError("Trình duyệt hiện tại không hỗ trợ ghi âm giọng nói. Hãy mở bằng Chrome hoặc Firefox.");
       return;
     }
 
+    const capturedQuestionId = activeQuestionId;
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await requestMicrophoneStream(selectedDeviceId || undefined);
       streamRef.current = stream;
       chunksRef.current = [];
+      recordingPeakRef.current = 0;
+
+      // Đồng bộ lại danh sách micro và deviceId thực tế đang hoạt động.
+      const activeTrackDeviceId = stream.getAudioTracks()[0]?.getSettings().deviceId || selectedDeviceId;
+      if (activeTrackDeviceId) {
+        setSelectedDeviceId(activeTrackDeviceId);
+        savePreferredMicDeviceId(activeTrackDeviceId);
+      }
+      if (navigator.mediaDevices.enumerateDevices) {
+        const list = await navigator.mediaDevices.enumerateDevices();
+        setMicDevices(list.filter(device => device.kind === "audioinput"));
+      }
 
       const mimeType = pickRecorderMime();
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       recorderRef.current = recorder;
 
-      // Dựng bộ phân tích tần số phục vụ thanh sóng âm trực quan (NFR-VMI-02).
+      // Dựng bộ phân tích tín hiệu để vừa vẽ sóng âm real-time vừa phát hiện micro bị im lặng hoàn toàn.
       const ctx = new AudioContext();
       audioCtxRef.current = ctx;
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 64;
+      analyser.fftSize = 256;
       source.connect(analyser);
-      const bins = new Uint8Array(analyser.frequencyBinCount);
+      const freqBins = new Uint8Array(analyser.frequencyBinCount);
+      const timeSamples = new Uint8Array(analyser.fftSize);
 
       const drawWave = () => {
-        analyser.getByteFrequencyData(bins);
+        analyser.getByteFrequencyData(freqBins);
+        analyser.getByteTimeDomainData(timeSamples);
+
+        let sumSquares = 0;
+        for (let i = 0; i < timeSamples.length; i += 1) {
+          const normalized = (timeSamples[i] - 128) / 128;
+          sumSquares += normalized * normalized;
+        }
+        const rms = Math.sqrt(sumSquares / timeSamples.length);
+        if (rms > recordingPeakRef.current) {
+          recordingPeakRef.current = rms;
+        }
+
         const nextBars = Array.from({ length: 8 }, (_, idx) => {
-          const val = bins[idx * 2] ?? 0;
+          const val = freqBins[idx * 3] ?? 0;
           return Math.max(6, Math.round((val / 255) * 42));
         });
         setWaveBars(nextBars);
@@ -368,25 +502,42 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
       recorder.onstop = async () => {
         setRecording(false);
         setRecordSeconds(0);
+        const peakRms = recordingPeakRef.current;
         cleanupRecorder();
+
+        if (cancelRecordingRef.current) {
+          cancelRecordingRef.current = false;
+          return;
+        }
+
         const actualMime = recorder.mimeType || mimeType || "audio/webm";
         const blob = new Blob(chunksRef.current, { type: actualMime });
-        if (blob.size === 0) return;
+        if (blob.size === 0 || peakRms < MIN_SPEECH_PEAK_RMS) {
+          setSttError(
+            "Không thu được tín hiệu giọng nói từ micro đang chọn. Hãy kiểm tra nút mute hoặc đổi thiết bị micro bên dưới rồi trả lời lại.",
+          );
+          return;
+        }
 
-        setTranscribing(true);
+        setProcessingPhase("transcribing");
         try {
           const ext = actualMime.includes("ogg") ? "ogg" : actualMime.includes("mp4") ? "m4a" : "webm";
           const res = await transcribeVmiAudio(sessionId, blob, `answer.${ext}`);
-          const merged = draftText.trim() ? `${draftText.trim()}\n${res.text}` : res.text;
-          handleDraftChange(merged);
+          const recognizedText = res.text.trim();
+          if (!recognizedText) {
+            setProcessingPhase("idle");
+            setSttError("Không nghe rõ câu trả lời của bạn. Vui lòng kiểm tra micro và ghi âm lại.");
+            return;
+          }
+          // Tự động gửi câu trả lời đã nhận diện sang backend để chuyển thẳng sang câu hỏi kế tiếp.
+          await submitTranscribedAnswer(capturedQuestionId, recognizedText);
         } catch (error: unknown) {
+          setProcessingPhase("idle");
           setSttError(
             error instanceof VmiApiError
               ? error.message
-              : "Không thể nhận diện giọng nói lúc này. Bạn có thể ghi âm lại hoặc gõ trực tiếp bản nháp.",
+              : "Không thể nhận diện giọng nói lúc này. Vui lòng kiểm tra micro và ghi âm lại.",
           );
-        } finally {
-          setTranscribing(false);
         }
       };
 
@@ -395,43 +546,18 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
       setRecording(true);
     } catch {
       cleanupRecorder();
-      setSttError("Không mở được microphone. Kiểm tra quyền micro hoặc nhập trực tiếp câu trả lời.");
+      setSttError("Không mở được microphone. Vui lòng kiểm tra quyền truy cập micro của trình duyệt rồi thử lại.");
     }
   };
 
-  // Nộp câu trả lời đã xác nhận qua POST /answers; nếu AI lỗi sinh câu tiếp theo, bật cờ pendingNextQuestion để retry.
-  const handleSubmitAnswer = async () => {
-    if (!activeQuestionId || !draftText.trim() || submitting) return;
-    stopPlayback();
-    setSubmitting(true);
-    setSubmitError(null);
-    try {
-      const result = await submitVmiAnswer(sessionId, activeQuestionId, draftText.trim());
-      try {
-        sessionStorage.removeItem(draftStorageKey(sessionId, activeQuestionId));
-      } catch {
-        // Không ảnh hưởng luồng chính.
-      }
-      setDraftText("");
-      if (result.completed || result.status === "ENDED") {
-        router.push(`/vmi/${sessionId}/report`);
-        return;
-      }
-      await refreshSession();
-    } catch (error: unknown) {
-      if (error instanceof VmiApiError && error.pendingNextQuestion) {
-        // Câu trả lời đã được lưu an toàn; giữ người dùng ở trạng thái retry câu tiếp theo (FR-VMI-27).
-        setPendingNextQuestion(true);
-        setSubmitError(error.message);
-      } else {
-        setSubmitError(error instanceof VmiApiError ? error.message : "Không thể gửi câu trả lời lúc này.");
-      }
-    } finally {
-      setSubmitting(false);
-    }
+  // Thử gửi lại câu trả lời vừa nhận diện khi gặp lỗi kết nối tạm thời mà không bắt ứng viên nói lại.
+  const handleRetrySubmit = async () => {
+    const saved = pendingAnswerRef.current;
+    if (!saved || isProcessing) return;
+    await submitTranscribedAnswer(saved.questionId, saved.text);
   };
 
-  // Gọi POST /next-question/retry sau khi dịch vụ AI gặp lỗi hoặc quá thời gian chờ.
+  // Gọi POST /next-question/retry sau khi dịch vụ AI gặp lỗi hoặc quá thời gian chờ (FR-VMI-27).
   const handleRetryNextQuestion = async () => {
     setRetryingNext(true);
     setSubmitError(null);
@@ -453,7 +579,10 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
   // Chủ động kết thúc buổi phỏng vấn sớm để chuyển sang màn hình đánh giá (FR-VMI-16).
   const handleFinishEarly = async () => {
     stopPlayback();
-    if (recording) stopRecording();
+    if (recording) {
+      cancelRecordingRef.current = true;
+      stopRecording();
+    }
     setFinishing(true);
     try {
       await finishVmiSession(sessionId);
@@ -468,6 +597,7 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
   const turnIndex = session?.transcript.length ?? 0;
   const targetCount = session?.targetQuestionCount ?? 6;
   const isOverThreeMinutes = elapsedSeconds > 180;
+  const isFinalQuestion = turnIndex >= targetCount;
 
   return (
     <main className={styles.singleColumn}>
@@ -507,7 +637,7 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
             <button
               type="button"
               className="btn-secondary"
-              disabled={finishing}
+              disabled={finishing || isProcessing}
               onClick={() => setConfirmFinish(true)}
             >
               Kết thúc phiên
@@ -522,7 +652,7 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
               <span>Kết thúc buổi phỏng vấn ngay bây giờ?</span>
             </div>
             <p>
-              Toàn bộ câu trả lời đã nộp sẽ được giữ nguyên để tổng hợp báo cáo đánh giá. Phiên chưa có câu trả lời nào sẽ không được chấm điểm.
+              Toàn bộ câu trả lời đã ghi nhận sẽ được giữ nguyên để tổng hợp báo cáo đánh giá. Phiên chưa có câu trả lời nào sẽ không được chấm điểm.
             </p>
             <div className={styles.actionGroup}>
               <button type="button" className="btn-primary" disabled={finishing} onClick={() => void handleFinishEarly()}>
@@ -569,30 +699,62 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
           </section>
         ) : currentTurn ? (
           <>
-            {/* Khối câu hỏi hiện tại + phát âm thanh VieNeu TTS */}
+            {/* Khối câu hỏi hiện tại: chỉ hiển thị chữ đồng thời khi âm thanh TTS bắt đầu phát */}
             <section className={styles.cardSurface} aria-label="Câu hỏi hiện tại">
               <div className={styles.headerRow}>
                 <span className={styles.sectionLabel}>
                   Câu hỏi {turnIndex} · {STAGE_LABELS[currentTurn.stage]}
                 </span>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={audioLoading || recording}
-                  onClick={() => void playQuestionAudio(currentTurn.questionId)}
-                >
-                  <VolumeIcon size={18} />
-                  <span>
-                    {audioLoading ? "Đang tải giọng đọc..." : audioPlaying ? "Đang phát câu hỏi..." : "Nghe / Nhắc lại câu hỏi"}
-                  </span>
-                </button>
+
+                {isQuestionRevealed ? (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={replayingAudio || recording || isProcessing}
+                    onClick={() => void playOrReplayQuestionAudio(currentTurn.questionId)}
+                  >
+                    <VolumeIcon size={18} />
+                    <span>
+                      {replayingAudio
+                        ? "Đang phát lại..."
+                        : isAudioPlaying
+                          ? "Đang đọc câu hỏi..."
+                          : "Nghe lại câu hỏi"}
+                    </span>
+                  </button>
+                ) : null}
               </div>
 
-              <p style={{ fontSize: "18px", fontWeight: 500, lineHeight: 1.55 }}>
-                {currentTurn.questionText}
-              </p>
-
-              {audioNotice ? <p className={styles.caption}>{audioNotice}</p> : null}
+              {isAudioLoading ? (
+                <div aria-live="polite" aria-busy="true">
+                  <p className={styles.caption}>
+                    Người phỏng vấn đang chuẩn bị giọng đọc cho câu hỏi {turnIndex}... Câu hỏi sẽ hiển thị đồng thời khi âm thanh bắt đầu phát.
+                  </p>
+                  <div className={styles.skeleton} style={{ height: "64px", marginTop: "12px" }} />
+                </div>
+              ) : isAudioBlocked ? (
+                <div aria-live="polite">
+                  <p className={styles.caption}>{audioNotice}</p>
+                  <div className={styles.actionGroup} style={{ marginTop: "12px" }}>
+                    <button
+                      type="button"
+                      className="btn-thermal"
+                      disabled={replayingAudio}
+                      onClick={() => void playOrReplayQuestionAudio(currentTurn.questionId)}
+                    >
+                      <VolumeIcon size={18} />
+                      <span>Bắt đầu nghe câu hỏi</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <p style={{ fontSize: "18px", fontWeight: 500, lineHeight: 1.55 }}>
+                    {currentTurn.questionText}
+                  </p>
+                  {audioNotice ? <p className={styles.caption}>{audioNotice}</p> : null}
+                </>
+              )}
             </section>
 
             {isOverThreeMinutes ? (
@@ -602,48 +764,81 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
                   <span>Đã vượt mốc gợi ý 3 phút (180 giây) cho câu hỏi này</span>
                 </div>
                 <p>
-                  Câu trả lời của bạn sẽ không bị hủy — hãy hoàn tất ý chính và bấm xác nhận gửi để chuyển sang câu kế tiếp.
+                  Câu trả lời của bạn sẽ không bị hủy — hãy hoàn tất ý chính và bấm dừng ghi âm để chuyển sang câu tiếp theo.
                 </p>
               </div>
             ) : null}
 
-            {/* Khối thu âm + chỉnh sửa bản chép nháp trước khi nộp (FR-VMI-12..15) */}
-            <section className={styles.cardOutlined} aria-label="Ghi âm và xác nhận bản nháp">
+            {/* Khối trả lời thuần bằng giọng nói: dừng ghi âm là tự động nhận diện và chuyển sang câu tiếp theo */}
+            <section className={styles.cardOutlined} aria-label="Trả lời bằng giọng nói">
               <div className={styles.headerRow}>
                 <div>
-                  <h2 className={styles.cardTitle}>Trả lời bằng giọng nói hoặc chỉnh sửa bản nháp</h2>
+                  <h2 className={styles.cardTitle}>Trả lời bằng giọng nói</h2>
                   <p className={styles.caption}>
-                    Bản nhận diện từ Whisper chỉ ở dạng nháp — hệ thống chỉ nộp câu trả lời khi bạn bấm nút Xác nhận &amp; Gửi.
+                    {isFinalQuestion
+                      ? "Bấm ghi âm để trả lời câu cuối cùng. Khi bạn dừng ghi âm, hệ thống sẽ tự động ghi nhận và chuyển sang phần đánh giá."
+                      : "Bấm ghi âm để trả lời trực tiếp. Khi bạn dừng ghi âm, hệ thống sẽ tự động xử lý và chuyển sang câu hỏi kế tiếp."}
                   </p>
                 </div>
 
                 {recording ? (
-                  <button type="button" className="btn-primary" onClick={stopRecording}>
+                  <button type="button" className="btn-thermal" onClick={stopRecording}>
                     <StopCircleIcon size={18} />
-                    <span>Dừng ghi âm ({formatSeconds(recordSeconds)})</span>
+                    <span>
+                      {isFinalQuestion
+                        ? `Dừng & Hoàn thành (${formatSeconds(recordSeconds)})`
+                        : `Dừng & Sang câu tiếp (${formatSeconds(recordSeconds)})`}
+                    </span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     className="btn-primary"
-                    disabled={transcribing || submitting}
+                    disabled={!isQuestionRevealed || isProcessing}
                     onClick={() => void startRecording()}
                   >
                     <MicIcon size={18} />
-                    <span>{transcribing ? "Đang nhận diện giọng nói..." : "Ghi âm trả lời"}</span>
+                    <span>
+                      {processingPhase === "transcribing"
+                        ? "Đang nhận diện giọng nói..."
+                        : processingPhase === "submitting"
+                          ? isFinalQuestion
+                            ? "Đang hoàn tất buổi phỏng vấn..."
+                            : "Đang chuyển sang câu hỏi tiếp theo..."
+                          : isAudioLoading
+                            ? "Đang chờ câu hỏi..."
+                            : "Bắt đầu trả lời"}
+                    </span>
                   </button>
                 )}
               </div>
 
               {recording ? (
-                <div className={styles.bannerInfo}>
+                <div className={styles.bannerInfo} aria-live="polite">
                   <div className={styles.headerRow}>
-                    <span className={styles.caption}>Đang thu âm câu trả lời... (tối đa 03:15)</span>
+                    <span className={styles.caption}>
+                      Đang ghi âm câu trả lời... (tối đa 03:15 · bấm nút phía trên để dừng và gửi ngay)
+                    </span>
                     <div className={styles.waveBars} aria-hidden="true">
                       {waveBars.map((height, idx) => (
                         <span key={idx} className={styles.waveBar} style={{ height: `${height}px` }} />
                       ))}
                     </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {isProcessing ? (
+                <div className={styles.bannerInfo} aria-live="polite" aria-busy="true">
+                  <div className={styles.bannerHead}>
+                    <RefreshIcon size={16} />
+                    <span>
+                      {processingPhase === "transcribing"
+                        ? "Đang xử lý âm thanh câu trả lời..."
+                        : isFinalQuestion
+                          ? "Đã ghi nhận câu trả lời — đang chuyển sang báo cáo đánh giá..."
+                          : "Đã ghi nhận câu trả lời — AI đang chuẩn bị câu hỏi kế tiếp..."}
+                    </span>
                   </div>
                 </div>
               ) : null}
@@ -658,46 +853,55 @@ export function InterviewRoomClient({ sessionId }: InterviewRoomClientProps) {
                 </div>
               ) : null}
 
-              <div className={styles.fieldFull}>
-                <label htmlFor="vmi-answer-draft" className={styles.label}>
-                  Bản nháp câu trả lời (có thể sửa trực tiếp trước khi gửi)
-                </label>
-                <textarea
-                  id="vmi-answer-draft"
-                  className={styles.textarea}
-                  value={draftText}
-                  onChange={event => handleDraftChange(event.target.value)}
-                  placeholder="Bấm Ghi âm trả lời để chuyển giọng nói thành văn bản, hoặc nhập trực tiếp câu trả lời tại đây..."
-                  disabled={submitting}
-                />
-              </div>
-
               {submitError ? (
                 <div className={styles.bannerDanger} role="alert">
                   <div className={styles.bannerHead}>
                     <AlertTriangleIcon size={16} />
-                    <span>Gửi câu trả lời chưa thành công</span>
+                    <span>Chưa thể chuyển câu hỏi tiếp theo</span>
                   </div>
                   <p>{submitError}</p>
+                  {hasRetryableAnswer ? (
+                    <div className={styles.actionGroup}>
+                      <button
+                        type="button"
+                        className="btn-thermal"
+                        disabled={isProcessing}
+                        onClick={() => void handleRetrySubmit()}
+                      >
+                        <RefreshIcon size={16} />
+                        <span>Thử gửi lại câu trả lời vừa thu</span>
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
 
-              <div className={styles.actionGroup}>
-                <button
-                  type="button"
-                  className="btn-thermal"
-                  disabled={!draftText.trim() || submitting || recording || transcribing}
-                  onClick={() => void handleSubmitAnswer()}
-                >
-                  <span>
-                    {submitting
-                      ? "Đang gửi & tạo câu hỏi tiếp theo..."
-                      : turnIndex >= targetCount
-                        ? "Xác nhận gửi & Hoàn thành buổi phỏng vấn"
-                        : "Xác nhận & Gửi câu trả lời"}
-                  </span>
-                </button>
-              </div>
+              {/* Cho phép kiểm tra và đổi nhanh thiết bị micro ngay trong phòng phỏng vấn */}
+              {micDevices.length > 0 ? (
+                <div className={styles.field}>
+                  <label htmlFor="vmi-room-mic-select" className={styles.label}>
+                    Micro đang sử dụng
+                  </label>
+                  <select
+                    id="vmi-room-mic-select"
+                    className={styles.select}
+                    value={selectedDeviceId}
+                    disabled={recording || isProcessing}
+                    onChange={event => {
+                      const nextId = event.target.value;
+                      setSelectedDeviceId(nextId);
+                      savePreferredMicDeviceId(nextId);
+                    }}
+                  >
+                    <option value="">Micro mặc định của hệ thống</option>
+                    {micDevices.map((dev, index) => (
+                      <option key={dev.deviceId} value={dev.deviceId}>
+                        {dev.label || `Micro ${index + 1}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
             </section>
           </>
         ) : null}

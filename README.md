@@ -31,7 +31,7 @@ Giao diện Next.js (App Router, React 19, TypeScript strict, CSS Modules) cho h
 5. Mở trình duyệt tại `http://localhost:3000/vmi` để trải nghiệm trọn bộ 4 màn hình VMI:
    - `/vmi` — Thiết lập buổi phỏng vấn (`VMI-F01`) và Lịch sử phiên (`VMI-F06`).
    - `/vmi/[sessionId]/mic-check` — Kiểm tra microphone real-time và âm thanh mẫu (`VMI-F02`).
-   - `/vmi/[sessionId]/room` — Phòng phỏng vấn giọng nói, phát TTS, ghi âm, sửa bản nháp Whisper và khôi phục khi AI lỗi (`VMI-F03`).
+   - `/vmi/[sessionId]/room` — Phòng phỏng vấn giọng nói thuần: đồng bộ phát TTS với hiển thị câu hỏi, giữ đúng micro đã chọn, tự động xử lý và chuyển câu ngay khi dừng ghi âm, cùng cơ chế khôi phục khi AI lỗi (`VMI-F03`).
    - `/vmi/[sessionId]/report` — Đánh giá, chấm điểm 50/30/20, phân loại và toàn văn hội thoại (`VMI-F04`, `VMI-F05`).
 
 ## Kiểm tra chất lượng

@@ -386,16 +386,25 @@ export function ReportClient({ sessionId }: ReportClientProps) {
                       </div>
                     </div>
                     <p style={{ fontWeight: 600 }}>{turn.questionText}</p>
-                    <p>
-                      <strong>Trả lời đã xác nhận:</strong>{" "}
-                      {turn.answerText || <span className={styles.caption}>(Chưa trả lời)</span>}
-                    </p>
                     {turn.finalAnswerText ? (
-                      <div className={styles.bannerInfo}>
-                        <span className={styles.sectionLabel}>Bản chép hậu xử lý (Qwen3-ASR 1.7B)</span>
-                        <p>{turn.finalAnswerText}</p>
-                      </div>
-                    ) : null}
+                      <>
+                        {/* Ưu tiên hiển thị bản chép chuẩn từ Qwen3-ASR 1.7B dùng để chấm điểm báo cáo */}
+                        <div className={styles.bannerInfo}>
+                          <span className={styles.sectionLabel}>Bản chép chấm điểm (Qwen3-ASR 1.7B)</span>
+                          <p>{turn.finalAnswerText}</p>
+                        </div>
+                        {turn.answerText ? (
+                          <p className={styles.caption}>
+                            <strong>Bản nháp trong phiên (Whisper):</strong> {turn.answerText}
+                          </p>
+                        ) : null}
+                      </>
+                    ) : (
+                      <p>
+                        <strong>Câu trả lời đã ghi nhận:</strong>{" "}
+                        {turn.answerText || <span className={styles.caption}>(Chưa trả lời)</span>}
+                      </p>
+                    )}
                   </article>
                 ))}
               </div>

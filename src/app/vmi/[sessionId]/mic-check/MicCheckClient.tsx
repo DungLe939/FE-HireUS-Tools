@@ -4,6 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getVmiSession, startVmiSession, VmiApiError } from "@/lib/vmi/api-client";
+import {
+  loadPreferredMicDeviceId,
+  requestMicrophoneStream,
+  savePreferredMicDeviceId,
+} from "@/lib/vmi/audio-prefs";
 import { LANGUAGE_LABELS, LEVEL_LABELS, POSITION_LABELS } from "@/lib/vmi/copy";
 import type { VmiSessionDetail } from "@/lib/vmi/types";
 import {
@@ -29,7 +34,7 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
   const [micStatus, setMicStatus] = useState<"idle" | "active" | "denied">("idle");
   const [micError, setMicError] = useState<string | null>(null);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>(() => loadPreferredMicDeviceId());
   const [rmsPercent, setRmsPercent] = useState<number>(0);
   const [signalDetected, setSignalDetected] = useState<boolean>(false);
   const [silenceWarning, setSilenceWarning] = useState<boolean>(false);
@@ -104,11 +109,16 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: deviceId ? { deviceId: { exact: deviceId } } : true,
-      });
+      const stream = await requestMicrophoneStream(deviceId || undefined);
       streamRef.current = stream;
       setMicStatus("active");
+
+      // Ghi nhớ đúng deviceId của micro đang hoạt động để phòng phỏng vấn dùng lại cùng nguồn thu.
+      const activeTrackDeviceId = stream.getAudioTracks()[0]?.getSettings().deviceId || deviceId || "";
+      if (activeTrackDeviceId) {
+        setSelectedDeviceId(activeTrackDeviceId);
+        savePreferredMicDeviceId(activeTrackDeviceId);
+      }
 
       const allDevices = await navigator.mediaDevices.enumerateDevices();
       setDevices(allDevices.filter(d => d.kind === "audioinput"));
@@ -183,6 +193,7 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
     setStarting(true);
     setStartError(null);
     try {
+      savePreferredMicDeviceId(selectedDeviceId);
       cleanupAudio();
       await startVmiSession(sessionId, true);
       router.push(`/vmi/${sessionId}/room`);
@@ -252,6 +263,7 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
                 onChange={event => {
                   const nextId = event.target.value;
                   setSelectedDeviceId(nextId);
+                  savePreferredMicDeviceId(nextId);
                   void startMicCheck(nextId);
                 }}
               >
@@ -305,7 +317,7 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
               </div>
               <p>{micError}</p>
               <p className={styles.caption}>
-                Mở biểu tượng ổ khóa trên thanh địa chỉ trình duyệt → cho phép quyền Microphone → tải lại trang. Bạn vẫn có thể xác nhận sẵn sàng bên dưới nếu muốn nhập câu trả lời bằng văn bản.
+                Mở biểu tượng ổ khóa trên thanh địa chỉ trình duyệt → cho phép quyền Microphone → tải lại trang để kiểm tra micro trước khi vào phòng phỏng vấn giọng nói.
               </p>
             </div>
           ) : null}
@@ -339,7 +351,7 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
               onChange={event => setManualReady(event.target.checked)}
             />
             <span>
-              Tôi xác nhận thiết bị âm thanh đã sẵn sàng (hoặc chấp nhận tiếp tục bằng chế độ nhập bản nháp) để bắt đầu buổi phỏng vấn.
+              Tôi xác nhận micro và loa/tai nghe đã sẵn sàng để bắt đầu buổi phỏng vấn bằng giọng nói.
             </span>
           </label>
 
