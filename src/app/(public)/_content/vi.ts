@@ -23,6 +23,7 @@ export const vi = {
   tools: "Công cụ",
   faq: "Câu hỏi thường gặp",
   start: "Bắt đầu ngay",
+  openDashboard: "Vào bảng điều khiển",
   login: "Đăng nhập",
   home: "Về trang chủ",
   label: "Dành cho sinh viên IT",

@@ -33,6 +33,7 @@
 /* Mọi nút điều hướng trong rail đạt vùng chạm 46x46px và bán kính --inner (14px). */
 .logoLink,
 .railButton {
+  position: relative;
   width: 46px;
   height: 46px;
   display: inline-grid;
@@ -42,6 +43,24 @@
   background: var(--surface);
   color: var(--muted-ash);
   flex: none;
+}
+
+/* Huy hiệu nhỏ hiển thị số tác vụ AI đang xử lý nền trên nút phân hệ tương ứng. */
+.railBadge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--pill);
+  background: var(--ember-core);
+  color: var(--ash-white);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
 }
 
 .logoLink {
@@ -120,6 +139,16 @@
   .logoLink,
   .railButton {
     transition: filter 150ms ease;
+  }
+}
+
+/* Trên màn hình desktop, ghim thanh Icon Rail cố định bên trái khi cuộn nội dung dài. */
+@media (min-width: 901px) {
+  .rail {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    align-self: flex-start;
   }
 }
 

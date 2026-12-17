@@ -4,7 +4,8 @@ import type { ComponentType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { LogOut, User } from "lucide-react";
+import { LayoutDashboard, LogOut, ScanSearch, User } from "lucide-react";
+import { useJobMatchingTasks } from "@/components/job-matching/background-tasks-provider";
 import { shellContent } from "./shell-content";
 import s from "./app-shell.module.css";
 
@@ -15,9 +16,19 @@ export interface RailNavItem {
   icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
 }
 
-// Danh sách phân hệ sẽ được bổ sung tại đây ngay khi từng route trong (app)/ được triển khai
-// (ví dụ: Tạo CV, Theo dõi việc làm, Đối chiếu kỹ năng, Luyện phỏng vấn) để không tạo liên kết chết.
-const RAIL_ITEMS: readonly RailNavItem[] = [];
+// Danh sách các phân hệ đã triển khai trong route group (app)/; chỉ thêm route có thật để không tạo liên kết chết.
+const RAIL_ITEMS: readonly RailNavItem[] = [
+  {
+    href: "/dashboard",
+    label: shellContent.dashboardLabel,
+    icon: LayoutDashboard,
+  },
+  {
+    href: "/job-matching",
+    label: shellContent.jobMatchingLabel,
+    icon: ScanSearch,
+  },
+];
 
 // Nút đăng xuất dạng icon trong Icon Rail, tự khóa trong lúc Server Action đang chạy.
 function RailSignOutButton() {
@@ -47,6 +58,7 @@ export function RailNav({
   signOutAction: () => Promise<void>;
 }) {
   const pathname = usePathname();
+  const { activeTaskCount } = useJobMatchingTasks();
   const accountLabel = userEmail
     ? shellContent.accountWithEmail(userEmail)
     : shellContent.accountLabel;
@@ -71,16 +83,26 @@ export function RailNav({
         <nav className={s.railNav} aria-label={shellContent.navLabel}>
           {RAIL_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
+            const badgeCount = href === "/job-matching" ? activeTaskCount : 0;
+            const accessibleLabel =
+              badgeCount > 0
+                ? `${label} (đang xử lý ${badgeCount} tiến trình)`
+                : label;
             return (
               <Link
                 key={href}
                 href={href}
                 className={s.railButton}
-                aria-label={label}
-                title={label}
+                aria-label={accessibleLabel}
+                title={accessibleLabel}
                 aria-current={active ? "page" : undefined}
               >
                 <Icon size={20} aria-hidden={true} />
+                {badgeCount > 0 && (
+                  <span className={s.railBadge} aria-hidden="true">
+                    {badgeCount}
+                  </span>
+                )}
               </Link>
             );
           })}
