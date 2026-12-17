@@ -1,0 +1,106 @@
+"use client";
+
+import type { ComponentType } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useFormStatus } from "react-dom";
+import { LogOut, User } from "lucide-react";
+import { shellContent } from "./shell-content";
+import s from "./app-shell.module.css";
+
+// Mô tả một mục điều hướng cấp cao nhất trong Icon Rail.
+export interface RailNavItem {
+  href: string;
+  label: string;
+  icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
+}
+
+// Danh sách phân hệ sẽ được bổ sung tại đây ngay khi từng route trong (app)/ được triển khai
+// (ví dụ: Tạo CV, Theo dõi việc làm, Đối chiếu kỹ năng, Luyện phỏng vấn) để không tạo liên kết chết.
+const RAIL_ITEMS: readonly RailNavItem[] = [];
+
+// Nút đăng xuất dạng icon trong Icon Rail, tự khóa trong lúc Server Action đang chạy.
+function RailSignOutButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      className={s.railButton}
+      aria-label={
+        pending ? shellContent.signingOutLabel : shellContent.signOutLabel
+      }
+      title={pending ? shellContent.signingOutLabel : shellContent.signOutLabel}
+      disabled={pending}
+      aria-busy={pending}
+    >
+      <LogOut size={20} aria-hidden={true} />
+    </button>
+  );
+}
+
+// Thanh Icon Rail 72px: đánh dấu trang hiện tại bằng aria-current="page" và gắn lối tắt tài khoản/đăng xuất.
+export function RailNav({
+  userEmail,
+  signOutAction,
+}: {
+  userEmail: string | null;
+  signOutAction: () => Promise<void>;
+}) {
+  const pathname = usePathname();
+  const accountLabel = userEmail
+    ? shellContent.accountWithEmail(userEmail)
+    : shellContent.accountLabel;
+
+  return (
+    <aside className={s.rail}>
+      <Link
+        href="/"
+        className={s.logoLink}
+        aria-label={shellContent.homeLabel}
+        title={shellContent.homeLabel}
+      >
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M6 2h8l-2 11h8l2-11h8l-5 28h-8l2-11h-8L9 30H1Z"
+          />
+        </svg>
+      </Link>
+
+      {RAIL_ITEMS.length > 0 && (
+        <nav className={s.railNav} aria-label={shellContent.navLabel}>
+          {RAIL_ITEMS.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={s.railButton}
+                aria-label={label}
+                title={label}
+                aria-current={active ? "page" : undefined}
+              >
+                <Icon size={20} aria-hidden={true} />
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+
+      <div className={s.railFooter}>
+        <Link
+          href="/login"
+          className={s.railButton}
+          aria-label={accountLabel}
+          title={accountLabel}
+          aria-current={pathname === "/login" ? "page" : undefined}
+        >
+          <User size={20} aria-hidden={true} />
+        </Link>
+        <form action={signOutAction}>
+          <RailSignOutButton />
+        </form>
+      </div>
+    </aside>
+  );
+}

@@ -7,6 +7,7 @@
 }
 .header,
 .header nav,
+.accountActions,
 .buttons,
 .brand,
 .primary,
@@ -25,6 +26,32 @@
 .header nav {
   gap: 32px;
   color: var(--muted-ash);
+}
+
+/* Cụm hiển thị tài khoản đang đăng nhập và nút đăng xuất trên thanh đầu trang. */
+.accountActions {
+  max-width: 100%;
+  min-width: 0;
+}
+.accountBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: var(--pill);
+  background: var(--soft-ember);
+  color: var(--ember-core);
+  font-size: var(--caption);
+  font-weight: 500;
+}
+.accountEmail {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Giữ các cột thẳng với nội dung chính, chỉ nền chân trang chạy hết chiều ngang. */
@@ -143,8 +170,14 @@
   color: var(--ash-white);
 }
 .container a:hover,
-.primary:hover {
+.primary:enabled:hover,
+.secondary:enabled:hover {
   opacity: 0.85;
+}
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* Tiêu đề và hành động chính đứng cạnh minh họa trên màn hình rộng. */
@@ -370,19 +403,27 @@
   padding-bottom: 24px;
 }
 
-/* Cố định khoảng trống phản hồi để nút không di chuyển khi có thông báo. */
+/* Khối đăng nhập và trạng thái tài khoản; email dài tự xuống dòng, không tràn khung. */
 .login {
   flex: 1;
 }
 .login section {
+  width: 100%;
   max-width: 400px;
+  min-width: 0;
   justify-self: center;
+  overflow-wrap: anywhere;
 }
 .login h1 {
   margin-bottom: 0;
 }
-.login .primary {
+.login .primary,
+.login .secondary {
   width: 100%;
+}
+.signedInActions {
+  display: grid;
+  gap: 12px;
 }
 .notice {
   min-height: 64px;
@@ -396,7 +437,120 @@
   background: var(--status-warning-bg);
 }
 
-/* Thu gọn điều hướng và đưa nút đăng nhập lên trước hình ở màn hình hẹp. */
+/* Dùng nhãn cố định và giữ vùng bấm hiện mật khẩu đủ rộng trên điện thoại. */
+.emailForm {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.emailForm label {
+  margin-top: 8px;
+  font-weight: 500;
+}
+.emailForm input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--charred-ash);
+  border: 1px solid var(--border);
+  border-radius: var(--input-radius);
+  background: var(--ash-white);
+}
+.emailForm input:disabled {
+  background: var(--surface);
+  color: var(--muted-ash);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 48px;
+}
+.password button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted-ash);
+  border-radius: var(--input-radius);
+}
+.password button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.emailForm .primary {
+  margin-top: 12px;
+}
+
+/* Tách hai cách xác thực và phân biệt lỗi với trạng thái chờ xác nhận email thành công. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0;
+  color: var(--muted-ash);
+  font-size: var(--caption);
+}
+.divider::before,
+.divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--hairline);
+}
+.switchMode {
+  text-align: center;
+  margin-top: 8px;
+}
+.switchMode a {
+  color: var(--ember-core);
+  font-weight: 600;
+}
+.formError {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--inner);
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+.inbox {
+  margin-top: 16px;
+  display: grid;
+  gap: 16px;
+}
+.inboxNotice {
+  padding: 16px;
+  border-radius: var(--inner);
+  color: var(--status-success);
+  background: var(--status-success-bg);
+  display: grid;
+  gap: 8px;
+}
+.inboxHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.inboxEmail {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.inboxActions {
+  display: grid;
+  gap: 12px;
+}
+
+/* Các media query sắp theo thứ tự giảm dần để breakpoint nhỏ luôn ghi đè đúng. */
 @media (max-width: 980px) {
   .cards {
     grid-template-columns: repeat(2, 1fr);
@@ -423,34 +577,20 @@
     gap: 16px;
   }
 }
-/* Giữ thứ tự đọc của các nhóm liên kết khi chuyển từ bốn cột sang hai hoặc một. */
+
 @media (max-width: 960px) {
   .footerGrid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-@media (max-width: 560px) {
-  .footerGrid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding-block: 24px;
-  }
-  .credit {
-    flex-direction: column;
-    gap: 4px;
-  }
-  .credit span + span {
-    border: 0;
-    padding: 0;
-  }
-}
+
 @media (max-width: 760px) {
   .container {
     --gutter: 20px;
   }
   .header {
     padding: 12px 0;
-    gap: 4px;
+    gap: 8px;
   }
   .header nav {
     order: 3;
@@ -473,6 +613,7 @@
     border-radius: var(--inner);
   }
 }
+
 @media (max-width: 560px) {
   .cards {
     grid-template-columns: 1fr;
@@ -480,111 +621,28 @@
   .buttons a {
     width: 100%;
   }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .container a,
-  .primary {
-    transition: opacity 150ms ease;
+  .accountEmail {
+    max-width: 150px;
+  }
+  .footerGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding-block: 24px;
+  }
+  .credit {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .credit span + span {
+    border: 0;
+    padding: 0;
   }
 }
 
-/* Email dài cần xuống dòng, nút bị khóa không nhận hiệu ứng rê chuột. */
-.login section {
-  width: 100%;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.login .primary:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Dùng nhãn cố định và giữ vùng bấm hiện mật khẩu đủ rộng trên điện thoại. */
-.emailForm {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-}
-.emailForm label {
-  margin-top: 8px;
-  font-weight: 500;
-}
-.emailForm input {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 8px 12px;
-  font: inherit;
-  color: var(--charred-ash);
-  border: 1px solid var(--border);
-  border-radius: var(--inner);
-  background: var(--ash-white);
-}
-.password {
-  position: relative;
-}
-.password input {
-  padding-right: 48px;
-}
-.password button {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 44px;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--muted-ash);
-  border-radius: var(--inner);
-}
-.emailForm .primary {
-  margin-top: 12px;
-}
-.login .secondary {
-  width: 100%;
-}
-.login .secondary:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.login .secondary:enabled:hover {
-  opacity: 0.85;
-}
-
-/* Tách hai cách xác thực và phân biệt lỗi với bước chờ xác nhận. */
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 16px 0;
-  color: var(--muted-ash);
-  font-size: var(--caption);
-}
-.divider::before,
-.divider::after {
-  content: "";
-  height: 1px;
-  flex: 1;
-  background: var(--hairline);
-}
-.switchMode {
-  text-align: center;
-  margin-top: 8px;
-}
-.switchMode a {
-  color: var(--ember-core);
-  font-weight: 600;
-}
-.formError,
-.inbox {
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: var(--inner);
-  background: var(--surface);
-}
-.formError {
-  color: var(--status-danger);
-  background: var(--status-danger-bg);
+@media (prefers-reduced-motion: no-preference) {
+  .container a,
+  .primary,
+  .secondary {
+    transition: opacity 150ms ease;
+  }
 }

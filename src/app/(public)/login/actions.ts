@@ -1,12 +1,12 @@
 "use server";
 
-import { vi } from "../vi";
 import { redirect } from "next/navigation";
-import { serverClient } from "@/lib/supabase/server";
 import { origin } from "@/lib/supabase/config";
+import { serverClient } from "@/lib/supabase/server";
+import { vi } from "../_content/vi";
 
-// Kết quả không có lỗi chỉ dùng cho trường hợp chờ xác nhận email.
-type EmailResult = { email: string; error: string | null };
+// Kết quả không có lỗi chỉ dùng cho trường hợp đăng ký đang chờ xác nhận email.
+export type EmailResult = { email: string; error: string | null };
 
 // Supabase lưu mã kiểm chứng PKCE vào cookie trước khi chuyển sang Google.
 export async function signIn() {
@@ -20,18 +20,9 @@ export async function signIn() {
   redirect(data.url);
 }
 
-// Chỉ kết thúc phiên trên trình duyệt này.
-export async function signOut() {
-  const client = await serverClient();
-  if (!client) redirect("/login?error=logout");
-  const { error } = await client.auth.signOut({ scope: "local" });
-  redirect(error ? "/login?error=logout" : "/login");
-}
-
-// Chỉ trả thông báo và email về giao diện, không đưa mật khẩu vào state hay URL.
-export async function authenticate(
+// Xử lý chung cho đăng nhập và đăng ký bằng email; không đưa mật khẩu vào state hay URL.
+async function authenticate(
   signup: boolean,
-  _previous: EmailResult | null,
   form: FormData,
 ): Promise<EmailResult> {
   const input = form.get("email");
@@ -69,7 +60,23 @@ export async function authenticate(
     return { email, error: signup ? vi.signupError : vi.invalidLogin };
   }
 
-  // Khi cần mở thư xác nhận, chưa có phiên để hiển thị tài khoản.
-  if (data.session) redirect("/login");
+  // Đã có phiên hợp lệ thì chuyển thẳng người dùng về trang chủ.
+  if (data.session) redirect("/");
   return { email, error: signup ? null : vi.authError };
+}
+
+// Server Action ổn định cho luồng đăng nhập bằng email để không cần .bind() trong render.
+export async function signInWithEmail(
+  _previous: EmailResult | null,
+  form: FormData,
+): Promise<EmailResult> {
+  return authenticate(false, form);
+}
+
+// Server Action ổn định cho luồng tạo tài khoản bằng email để không cần .bind() trong render.
+export async function signUpWithEmail(
+  _previous: EmailResult | null,
+  form: FormData,
+): Promise<EmailResult> {
+  return authenticate(true, form);
 }

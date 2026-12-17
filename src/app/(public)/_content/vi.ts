@@ -1,4 +1,4 @@
-// Tập trung nội dung tiếng Việt cho hai trang công khai.
+// Tập trung nội dung tiếng Việt cho các trang công khai và luồng xác thực.
 export const vi = {
   brand: "HireUS",
   tagline: "Công cụ ứng tuyển dành cho sinh viên IT",
@@ -82,8 +82,11 @@ export const vi = {
   weak: "Mật khẩu chưa đủ mạnh. Hãy thử mật khẩu dài hơn, có chữ hoa, chữ thường, số và ký tự đặc biệt.",
   invalidLogin: "Email hoặc mật khẩu chưa đúng.",
   unconfirmed: "Hãy mở email xác nhận tài khoản trước khi đăng nhập.",
+  checkInboxTitle: "Đã gửi yêu cầu xác nhận",
   checkInbox:
     "Kiểm tra hộp thư và thư rác. Nếu nhận được email xác nhận, hãy mở liên kết trong cùng trình duyệt để hoàn tất đăng ký. Nếu đã có tài khoản, bạn có thể đăng nhập ngay.",
+  backToLogin: "Quay lại đăng nhập",
+  useOtherEmail: "Đăng ký bằng email khác",
   retry: "Có quá nhiều yêu cầu. Vui lòng đợi một lúc rồi thử lại.",
   signupError: "Chưa thể tạo tài khoản. Nếu đã đăng ký, hãy thử đăng nhập.",
   authError: "Chưa kết nối được với dịch vụ đăng nhập. Vui lòng thử lại.",

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
-import { vi } from "./vi";
+import { vi } from "./(public)/_content/vi";
 
 // Dùng mô tả chung khi chia sẻ liên kết tới các trang công khai.
 export const metadata: Metadata = {

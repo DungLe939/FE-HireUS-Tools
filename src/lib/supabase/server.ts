@@ -18,3 +18,18 @@ export async function serverClient(readOnly = false) {
     },
   });
 }
+
+// Xác minh phiên bằng auth.getUser() trước khi lấy access token gọi NestJS backend phía server.
+export async function serverAccessToken(): Promise<string | null> {
+  const client = await serverClient(true);
+  if (!client) return null;
+
+  try {
+    const [{ data: userData, error: userError }, { data: sessionData }] =
+      await Promise.all([client.auth.getUser(), client.auth.getSession()]);
+    if (userError || !userData.user) return null;
+    return sessionData.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}

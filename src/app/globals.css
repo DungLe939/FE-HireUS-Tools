@@ -17,12 +17,17 @@
   --status-warning-bg: #fefce8;
   --status-danger: #991b1b;
   --status-danger-bg: #fef2f2;
+  --status-success: #166534;
+  --status-success-bg: #f0fdf4;
   --pill: 999px;
   --card: 22px;
+  --container-radius: 20px;
   --inner: 14px;
+  --input-radius: 12px;
   --hero: clamp(32px, 4.2vw, 48px);
   --heading: clamp(28px, 3.4vw, 40px);
   --title: 28px;
+  --page-title: 24px;
   --brand: 24px;
   --card-title: 15px;
   --body: 14px;
