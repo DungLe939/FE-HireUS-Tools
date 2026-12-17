@@ -1,0 +1,155 @@
+/* Khung App Shell nối liền các cột bằng đường kẻ hairline 1px theo ui_context.md. */
+.frame {
+  display: flex;
+  min-height: 100svh;
+  gap: 1px;
+  background: var(--hairline);
+}
+
+/* Thanh Icon Rail cố định 72px bên trái trên desktop, nền --surface và không bo góc cột. */
+.rail {
+  flex: 0 0 72px;
+  width: 72px;
+  background: var(--surface);
+  padding: 16px 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.railNav,
+.railFooter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.railFooter {
+  margin-top: auto;
+}
+
+/* Mọi nút điều hướng trong rail đạt vùng chạm 46x46px và bán kính --inner (14px). */
+.logoLink,
+.railButton {
+  width: 46px;
+  height: 46px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--inner);
+  background: var(--surface);
+  color: var(--muted-ash);
+  flex: none;
+}
+
+.logoLink {
+  color: var(--ember-core);
+}
+
+.railButton[aria-current="page"] {
+  background: var(--soft-ember);
+  color: var(--ember-core);
+}
+
+.logoLink:hover,
+.railButton:hover {
+  filter: brightness(0.95);
+}
+
+.railButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: none;
+}
+
+/* Vùng nội dung chính bên phải thanh rail, mặc định nền --ash-white và không có bo góc ngoài. */
+.workspace {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ash-white);
+}
+
+/* Bố cục danh sách + chi tiết (list + detail) nối liền bằng đường kẻ hairline 1px. */
+.columns {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--hairline);
+  min-height: 100%;
+}
+
+.listColumn {
+  flex: 1 1 320px;
+  max-width: 420px;
+  min-width: 0;
+  background: var(--ash-white);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detailColumn {
+  flex: 999 1 480px;
+  min-width: 0;
+  background: var(--ash-white);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Bố cục một cột toàn chiều rộng cho dashboard, bảng dữ liệu, biểu mẫu và cài đặt. */
+.panel {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  background: var(--ash-white);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logoLink,
+  .railButton {
+    transition: filter 150ms ease;
+  }
+}
+
+/* Dưới 900px, rail chuyển thành thanh ngang phía trên và các cột xếp chồng vẫn giữ đường kẻ 1px. */
+@media (max-width: 900px) {
+  .frame {
+    flex-direction: column;
+  }
+
+  .rail {
+    width: 100%;
+    flex: 0 0 auto;
+    flex-direction: row;
+    padding: 12px 16px;
+    overflow-x: auto;
+  }
+
+  .railNav,
+  .railFooter {
+    flex-direction: row;
+  }
+
+  .railFooter {
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  .listColumn,
+  .detailColumn {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

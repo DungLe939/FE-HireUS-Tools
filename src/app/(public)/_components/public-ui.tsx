@@ -6,9 +6,12 @@ import {
   Check,
   GitFork,
   Sparkles,
+  User,
 } from "lucide-react";
-import { vi } from "./vi";
-import s from "./page.module.css";
+import { signOut } from "@/lib/supabase/actions";
+import { vi } from "../_content/vi";
+import s from "../public.module.css";
+import SignOutButton from "./sign-out-button";
 
 // Tên sản phẩm luôn đưa người dùng về trang giới thiệu.
 export function Brand() {
@@ -25,8 +28,18 @@ export function Brand() {
   );
 }
 
-// Giữ các liên kết nội dung dùng được cả khi đang ở trang đăng nhập.
-export function Header({ login = false }: { login?: boolean }) {
+// Thanh đầu trang công khai: hiển thị nút vào đăng nhập, quay về trang chủ hoặc trạng thái đã đăng nhập.
+export function Header({
+  login = false,
+  signedIn = false,
+  userEmail = null,
+  canSignOut = false,
+}: {
+  login?: boolean;
+  signedIn?: boolean;
+  userEmail?: string | null;
+  canSignOut?: boolean;
+}) {
   return (
     <header className={s.header}>
       <Brand />
@@ -38,10 +51,24 @@ export function Header({ login = false }: { login?: boolean }) {
         <Link className={s.secondary} href="/">
           {vi.home}
         </Link>
+      ) : signedIn ? (
+        <div className={s.accountActions}>
+          <Link
+            href="/login"
+            className={s.accountBadge}
+            title={userEmail ?? vi.account}
+          >
+            <User size={16} aria-hidden="true" />
+            <span className={s.accountEmail}>{userEmail ?? vi.account}</span>
+          </Link>
+          <form action={signOut}>
+            <SignOutButton variant="secondary" disabled={!canSignOut} />
+          </form>
+        </div>
       ) : (
         <Link href="/login" className={s.primary}>
           {vi.start}
-          <ArrowUpRight size={18} />
+          <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
       )}
     </header>
@@ -102,7 +129,10 @@ export function Footer() {
         <div className={s.identity}>
           <Brand />
           <p>{vi.tagline}</p>
-          <a className={s.repository} href="https://github.com/DungLe939/HireUS-Tools">
+          <a
+            className={s.repository}
+            href="https://github.com/DungLe939/HireUS-Tools"
+          >
             <GitFork size={18} aria-hidden="true" />
             {vi.repository}
             <ArrowUpRight size={16} aria-hidden="true" />
@@ -111,9 +141,15 @@ export function Footer() {
         <nav aria-label={vi.discover}>
           <h2>{vi.discover}</h2>
           <ul>
-            <li><Link href="/">{vi.home}</Link></li>
-            <li><Link href="/#tools">{vi.tools}</Link></li>
-            <li><Link href="/#faq">{vi.faq}</Link></li>
+            <li>
+              <Link href="/">{vi.home}</Link>
+            </li>
+            <li>
+              <Link href="/#tools">{vi.tools}</Link>
+            </li>
+            <li>
+              <Link href="/#faq">{vi.faq}</Link>
+            </li>
           </ul>
         </nav>
         <div>
