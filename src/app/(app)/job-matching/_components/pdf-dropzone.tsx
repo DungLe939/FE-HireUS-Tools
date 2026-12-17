@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { AlertCircle, FileText, FileUp, X } from "lucide-react";
 import { validatePdfFile } from "../_lib/job-matching-api";
 import s from "../job-matching.module.css";
+import { PdfPreviewPanel } from "./pdf-preview-panel";
 
 interface PdfDropzoneProps {
   id: string;
@@ -12,6 +13,8 @@ interface PdfDropzoneProps {
   file: File | null;
   disabled?: boolean;
   externalError?: string | null;
+  showPreview?: boolean;
+  defaultPreviewOpen?: boolean;
   onFileChange: (file: File | null) => void;
 }
 
@@ -34,13 +37,55 @@ export function PdfDropzone({
   file,
   disabled = false,
   externalError = null,
+  showPreview = false,
+  defaultPreviewOpen = true,
   onFileChange,
 }: PdfDropzoneProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  // Lưu object URL của tệp đang chọn theo từng File object để xem trước tức thì không cần gọi API.
+  const [previewEntry, setPreviewEntry] = useState<{
+    file: File;
+    url: string;
+  } | null>(null);
+  const previewRef = useRef<{ file: File; url: string } | null>(null);
+  const [previewExpanded, setPreviewExpanded] = useState(defaultPreviewOpen);
+
+  // Dọn dẹp object URL cuối cùng khi component bị hủy để tránh rò rỉ bộ nhớ trình duyệt.
+  useEffect(() => {
+    return () => {
+      if (previewRef.current) {
+        URL.revokeObjectURL(previewRef.current.url);
+        previewRef.current = null;
+      }
+    };
+  }, []);
 
   const visibleError = localError ?? externalError;
+  const activePreviewUrl =
+    showPreview && file && previewEntry?.file === file
+      ? previewEntry.url
+      : null;
+
+  // Cập nhật hoặc giải phóng blob URL xem trước đồng bộ với thao tác chọn/gỡ tệp của người dùng.
+  function syncPreviewForFile(nextFile: File | null) {
+    if (previewRef.current) {
+      URL.revokeObjectURL(previewRef.current.url);
+      previewRef.current = null;
+    }
+    if (nextFile && showPreview) {
+      const nextEntry = {
+        file: nextFile,
+        url: URL.createObjectURL(nextFile),
+      };
+      previewRef.current = nextEntry;
+      setPreviewEntry(nextEntry);
+      setPreviewExpanded(defaultPreviewOpen);
+    } else {
+      setPreviewEntry(null);
+    }
+  }
 
   // Xác thực tệp PDF ngay lúc người dùng chọn hoặc thả vào vùng dropzone.
   function applyCandidate(candidate: File | null) {
@@ -54,6 +99,7 @@ export function PdfDropzone({
       return;
     }
     setLocalError(null);
+    syncPreviewForFile(candidate);
     onFileChange(candidate);
   }
 
@@ -84,6 +130,7 @@ export function PdfDropzone({
   // Xóa tệp hiện tại và reset giá trị input để có thể chọn lại cùng một tệp nếu cần.
   function handleClearFile() {
     setLocalError(null);
+    syncPreviewForFile(null);
     if (inputRef.current) {
       inputRef.current.value = "";
     }
@@ -169,6 +216,15 @@ export function PdfDropzone({
             Chọn tệp PDF
           </button>
         </div>
+      )}
+
+      {showPreview && file && activePreviewUrl && (
+        <PdfPreviewPanel
+          filename={file.name}
+          previewUrl={activePreviewUrl}
+          expanded={previewExpanded}
+          onToggleExpanded={() => setPreviewExpanded((prev) => !prev)}
+        />
       )}
 
       {visibleError && (

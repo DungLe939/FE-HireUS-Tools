@@ -5,6 +5,14 @@
   gap: 8px;
 }
 
+/* Hàng trên của tiêu đề cột Lịch sử chứa nhãn mục và nút thu gọn bảng trái. */
+.listHeaderTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .listTopRow {
   display: flex;
   align-items: center;
@@ -165,6 +173,7 @@
   border: 1px solid var(--border);
   background: var(--ash-white);
   color: var(--charred-ash);
+  text-decoration: none;
 }
 
 .btnPrimary:hover:not(:disabled),
@@ -692,7 +701,8 @@
   .btnSecondary,
   .btnSmall,
   .historyRow,
-  .segmentedBtn {
+  .segmentedBtn,
+  .toggleHistoryBtn {
     transition: opacity 150ms ease, background-color 150ms ease;
   }
   .btnThermal::before {
@@ -759,8 +769,38 @@
   color: var(--charred-ash);
 }
 
-/* Thanh hành trình 4 bước gọn ở đầu vùng chi tiết. */
+/* Thanh trên của cột chi tiết đặt nút đóng/mở cột lịch sử cạnh thanh hành trình. */
+.detailTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Nút pill đóng/mở cột Lịch sử bên trái để xem kết quả ở chế độ toàn màn hình. */
+.toggleHistoryBtn {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--pill);
+  border: 1px solid var(--border);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font-size: var(--caption);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.toggleHistoryBtn:hover {
+  background: var(--soft-ember);
+}
+
+/* Thanh hành trình 3 bước gọn ở đầu vùng chi tiết. */
 .stepper {
+  flex: 1 1 320px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1093,4 +1133,68 @@
   100% {
     transform: translateX(240%);
   }
+}
+
+/* Khung xem trước (overview) bản CV PDF giúp kiểm tra đúng tệp trước khi phân tích. */
+.pdfPreviewPanel {
+  border-radius: var(--inner);
+  border: 1px solid var(--hairline);
+  background: var(--ash-white);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Thanh tiêu đề và nút mở tab mới / thu gọn ở đầu khung xem trước PDF. */
+.pdfPreviewHeader {
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Nhãn tiêu đề bên trái thanh điều khiển xem trước PDF. */
+.pdfPreviewHeading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--caption);
+  font-weight: 600;
+  color: var(--charred-ash);
+}
+
+/* Khung iframe nhúng trình xem PDF nội tuyến của trình duyệt với chiều cao responsive. */
+.pdfPreviewFrame {
+  width: 100%;
+  height: clamp(320px, 46vh, 480px);
+  border: 0;
+  display: block;
+  background: var(--ash-white);
+}
+
+/* Trạng thái đang tải hoặc báo lỗi bên trong khung xem trước PDF. */
+.pdfPreviewState {
+  padding: 20px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: var(--caption);
+  color: var(--muted-ash);
+  background: var(--ash-white);
+}
+
+/* Dòng hướng dẫn dự phòng dưới khung iframe PDF. */
+.pdfPreviewFooter {
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+  font-size: var(--caption);
+  color: var(--muted-ash);
 }

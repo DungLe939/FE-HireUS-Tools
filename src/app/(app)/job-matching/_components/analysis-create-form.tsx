@@ -1,9 +1,19 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, FileUp, Sparkles, X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  FileText,
+  FileUp,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { useJobMatchingTasks } from "@/components/job-matching/background-tasks-provider";
 import {
+  fetchUploadedCvBlob,
   formatJobMatchingError,
   uploadCvPdf,
   validatePdfFile,
@@ -16,6 +26,7 @@ import { formatDateTimeVi, jobMatchingContent } from "../_content/vi";
 import s from "../job-matching.module.css";
 import { AiProgressBanner } from "./ai-progress-banner";
 import { PdfDropzone } from "./pdf-dropzone";
+import { PdfPreviewPanel } from "./pdf-preview-panel";
 
 interface AnalysisCreateFormProps {
   savedCvs: UploadedCvItem[];
@@ -86,7 +97,37 @@ export function AnalysisCreateForm({
     jdTitle: string;
   } | null>(null);
 
+  // Quản lý bộ nhớ cache blob URL cho tính năng xem trước CV đã lưu theo yêu cầu người dùng.
+  const [savedPreviewUrls, setSavedPreviewUrls] = useState<
+    Record<string, string>
+  >({});
+  const savedPreviewUrlsRef = useRef<Record<string, string>>({});
+  const [savedPreviewExpandedId, setSavedPreviewExpandedId] = useState<
+    string | null
+  >(null);
+  const [savedPreviewLoadingId, setSavedPreviewLoadingId] = useState<
+    string | null
+  >(null);
+  const [savedPreviewError, setSavedPreviewError] = useState<{
+    cvId: string;
+    message: string;
+  } | null>(null);
+  const savedPreviewAbortRef = useRef<AbortController | null>(null);
+
   const errorRef = useRef<HTMLDivElement | null>(null);
+
+  // Thu hồi toàn bộ blob URL xem trước và hủy tải dở khi rời màn hình tạo phiên phân tích.
+  useEffect(() => {
+    const urlsRef = savedPreviewUrlsRef;
+    const abortRef = savedPreviewAbortRef;
+    return () => {
+      abortRef.current?.abort();
+      for (const url of Object.values(urlsRef.current)) {
+        URL.revokeObjectURL(url);
+      }
+      urlsRef.current = {};
+    };
+  }, []);
 
   const effectiveSelectedCvId =
     selectedCvId && savedCvs.some((item) => item.id === selectedCvId)
@@ -108,6 +149,62 @@ export function AnalysisCreateForm({
     });
   }
 
+  // Tải tệp CV PDF từ kho lưu trữ theo nhu cầu để hiển thị khung xem trước trong trình duyệt.
+  async function loadSavedCvPreview(cvId: string, forceReload = false) {
+    if (!forceReload && savedPreviewUrlsRef.current[cvId]) {
+      setSavedPreviewError(null);
+      return;
+    }
+
+    savedPreviewAbortRef.current?.abort();
+    const controller = new AbortController();
+    savedPreviewAbortRef.current = controller;
+    setSavedPreviewLoadingId(cvId);
+    setSavedPreviewError(null);
+
+    try {
+      const blob = await fetchUploadedCvBlob(cvId, controller.signal);
+      if (controller.signal.aborted) return;
+
+      const prevUrl = savedPreviewUrlsRef.current[cvId];
+      if (prevUrl) {
+        URL.revokeObjectURL(prevUrl);
+      }
+      const nextUrl = URL.createObjectURL(blob);
+      savedPreviewUrlsRef.current = {
+        ...savedPreviewUrlsRef.current,
+        [cvId]: nextUrl,
+      };
+      setSavedPreviewUrls(savedPreviewUrlsRef.current);
+    } catch (error) {
+      if (
+        controller.signal.aborted ||
+        (error instanceof DOMException && error.name === "AbortError")
+      ) {
+        return;
+      }
+      const formatted = formatJobMatchingError(error);
+      setSavedPreviewError({ cvId, message: formatted.message });
+      if (formatted.isAuthError) onAuthError();
+    } finally {
+      if (savedPreviewAbortRef.current === controller) {
+        savedPreviewAbortRef.current = null;
+      }
+      setSavedPreviewLoadingId((curr) => (curr === cvId ? null : curr));
+    }
+  }
+
+  // Bật/tắt khung xem trước CV đã lưu; chỉ tải nhị phân PDF từ server ở lần mở đầu tiên.
+  function handleToggleSavedPreview(cvId: string) {
+    if (savedPreviewExpandedId === cvId) {
+      savedPreviewAbortRef.current?.abort();
+      setSavedPreviewExpandedId(null);
+      return;
+    }
+    setSavedPreviewExpandedId(cvId);
+    void loadSavedCvPreview(cvId);
+  }
+
   // Tải riêng một tệp CV PDF vào kho lưu trữ để xem trước nội dung đọc được trước khi đối chiếu.
   async function handleUploadToLibrary() {
     setErrorMessage(null);
@@ -123,6 +220,20 @@ export function AnalysisCreateForm({
     try {
       const uploaded = await uploadCvPdf(libraryFile);
       onCvUploaded(uploaded);
+      // Tái sử dụng ngay tệp PDF cục bộ vừa chọn để mở sẵn bản xem trước, tránh tải lại từ server.
+      const prevUrl = savedPreviewUrlsRef.current[uploaded.id];
+      if (prevUrl) {
+        URL.revokeObjectURL(prevUrl);
+      }
+      const localUrl = URL.createObjectURL(libraryFile);
+      savedPreviewUrlsRef.current = {
+        ...savedPreviewUrlsRef.current,
+        [uploaded.id]: localUrl,
+      };
+      setSavedPreviewUrls(savedPreviewUrlsRef.current);
+      setSavedPreviewExpandedId(uploaded.id);
+      setSavedPreviewError(null);
+
       setUploadedPreview(uploaded);
       setSelectedCvId(uploaded.id);
       setCvModeOverride("saved");
@@ -325,6 +436,8 @@ export function AnalysisCreateForm({
                   value={effectiveSelectedCvId}
                   onChange={(event) => {
                     setSelectedCvId(event.target.value);
+                    setSavedPreviewExpandedId(null);
+                    setSavedPreviewError(null);
                     setErrorMessage(null);
                   }}
                 >
@@ -335,6 +448,74 @@ export function AnalysisCreateForm({
                     </option>
                   ))}
                 </select>
+
+                {selectedSavedCv && (
+                  <>
+                    <div className={s.fileCard}>
+                      <div className={s.fileCardMeta}>
+                        <FileText size={18} aria-hidden="true" />
+                        <div className={s.fileCardText}>
+                          <strong className={s.fileCardName}>
+                            {selectedSavedCv.filename}
+                          </strong>
+                          <span className={s.mutedText}>
+                            {Math.max(
+                              1,
+                              Math.round(selectedSavedCv.fileSizeBytes / 1024),
+                            )}{" "}
+                            KB · {formatDateTimeVi(selectedSavedCv.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className={s.actionRow}>
+                        <button
+                          type="button"
+                          className={s.btnSmall}
+                          aria-expanded={
+                            savedPreviewExpandedId === selectedSavedCv.id
+                          }
+                          onClick={() =>
+                            handleToggleSavedPreview(selectedSavedCv.id)
+                          }
+                        >
+                          {savedPreviewExpandedId === selectedSavedCv.id ? (
+                            <>
+                              <EyeOff size={14} aria-hidden="true" />
+                              <span>{c.savedCvHidePreviewButton}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Eye size={14} aria-hidden="true" />
+                              <span>{c.savedCvPreviewButton}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {savedPreviewExpandedId === selectedSavedCv.id && (
+                      <PdfPreviewPanel
+                        filename={selectedSavedCv.filename}
+                        previewUrl={
+                          savedPreviewUrls[selectedSavedCv.id] ?? null
+                        }
+                        expanded
+                        loading={savedPreviewLoadingId === selectedSavedCv.id}
+                        error={
+                          savedPreviewError?.cvId === selectedSavedCv.id
+                            ? savedPreviewError.message
+                            : null
+                        }
+                        onToggleExpanded={() =>
+                          setSavedPreviewExpandedId(null)
+                        }
+                        onRetry={() =>
+                          void loadSavedCvPreview(selectedSavedCv.id, true)
+                        }
+                      />
+                    )}
+                  </>
+                )}
               </div>
             ) : (
               <p className={s.mutedText}>{c.noSavedCvs}</p>
@@ -346,6 +527,8 @@ export function AnalysisCreateForm({
                 label={c.uploadToLibraryTitle}
                 file={libraryFile}
                 disabled={uploadingCv}
+                showPreview
+                defaultPreviewOpen={false}
                 onFileChange={(file) => {
                   setLibraryFile(file);
                   setErrorMessage(null);
@@ -370,6 +553,7 @@ export function AnalysisCreateForm({
             label={c.cvDirectFileLabel}
             file={directCvFile}
             disabled={uploadingCv}
+            showPreview
             onFileChange={(file) => {
               setDirectCvFile(file);
               setErrorMessage(null);

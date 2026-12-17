@@ -19,6 +19,8 @@ export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const AI_REQUEST_TIMEOUT_MS = 120_000;
 // Tăng timeout tải CV lên 90 giây để tránh ngắt sớm khi truyền tệp PDF lên Supabase Storage qua mạng chậm.
 const UPLOAD_TIMEOUT_MS = 90_000;
+// Thời gian chờ tải tệp PDF từ kho lưu trữ để hiển thị xem trước trên trình duyệt.
+const PREVIEW_TIMEOUT_MS = 60_000;
 const READ_TIMEOUT_MS = 15_000;
 
 // Kiểm tra tệp PDF hợp lệ ở phía trình duyệt trước khi gửi lên Backend.
@@ -73,6 +75,22 @@ export async function listUploadedCvs(): Promise<ListUploadedCvsResponse> {
     {
       method: "GET",
       timeoutMs: READ_TIMEOUT_MS,
+    },
+  );
+}
+
+// Tải nhị phân tệp CV PDF đã lưu để hiển thị khung xem trước trong trình duyệt (GET /job-matching/cvs/:id/file).
+export async function fetchUploadedCvBlob(
+  cvId: string,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  return fetchBackendWithBrowserAuth<Blob>(
+    `/job-matching/cvs/${encodeURIComponent(cvId)}/file`,
+    {
+      method: "GET",
+      parseAs: "blob",
+      timeoutMs: PREVIEW_TIMEOUT_MS,
+      signal,
     },
   );
 }

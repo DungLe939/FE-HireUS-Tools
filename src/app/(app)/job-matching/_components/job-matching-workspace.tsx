@@ -9,6 +9,8 @@ import {
   CheckCircle2,
   History,
   Loader2,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -184,6 +186,8 @@ export function JobMatchingWorkspace({
   const [listAuthError, setListAuthError] = useState<boolean>(false);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilterKey>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  // Cho phép thu gọn cột Lịch sử bên trái để mở rộng tối đa vùng xem kết quả đối chiếu.
+  const [historyCollapsed, setHistoryCollapsed] = useState<boolean>(false);
 
   const [mode, setMode] = useState<"create" | "detail" | "pendingTask">(
     initialAnalysisId ? "detail" : "create",
@@ -640,12 +644,24 @@ export function JobMatchingWorkspace({
 
   return (
     <AppShellColumns>
-      {/* Cột danh sách tiến trình đang chạy & lịch sử phiên (JM-F05) bên trái */}
-      <AppShellList>
-        <div className={styles.listHeader}>
-          <span className={styles.sectionLabel}>
-            {jobMatchingContent.historySectionLabel}
-          </span>
+      {/* Cột danh sách tiến trình đang chạy & lịch sử phiên (JM-F05) bên trái, có thể thu gọn để mở rộng vùng xem kết quả */}
+      {!historyCollapsed && (
+        <AppShellList>
+          <div className={styles.listHeader}>
+            <div className={styles.listHeaderTop}>
+              <span className={styles.sectionLabel}>
+                {jobMatchingContent.historySectionLabel}
+              </span>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label={jobMatchingContent.collapseHistoryLabel}
+                title={jobMatchingContent.collapseHistoryLabel}
+                onClick={() => setHistoryCollapsed(true)}
+              >
+                <PanelLeftClose size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
           <div className={styles.listTopRow}>
             <h1 className={styles.listTitle}>
               {jobMatchingContent.historyTitle}
@@ -971,38 +987,81 @@ export function JobMatchingWorkspace({
             })}
           </div>
         )}
-      </AppShellList>
+        </AppShellList>
+      )}
 
-      {/* Cột chi tiết bên phải: Form tạo mới / Tiến trình đang chạy / 3 tab chi tiết phiên */}
+      {/* Cột chi tiết bên phải: Form tạo mới / Tiến trình đang chạy / các tab chi tiết phiên */}
       <AppShellDetail>
         <div
           id="job-matching-detail"
           ref={detailTopRef}
           className={styles.formStack}
         >
-          {/* Thanh hành trình 4 bước giúp người dùng biết rõ vị trí trong luồng */}
-          <nav className={styles.stepper} aria-label="Tiến trình phân tích">
-            {jobMatchingContent.stepperSteps.map((stepLabel, idx) => {
-              const isDone = idx < currentStepIndex;
-              const isCurrent = idx === currentStepIndex;
-              return (
-                <span
-                  key={stepLabel}
-                  aria-current={isCurrent ? "step" : undefined}
-                  className={[
-                    styles.stepItem,
-                    isDone ? styles.stepDone : "",
-                    isCurrent ? styles.stepCurrent : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                >
-                  {isDone && <Check size={12} aria-hidden="true" />}
-                  {stepLabel}
-                </span>
-              );
-            })}
-          </nav>
+          {/* Thanh điều khiển đóng/mở cột lịch sử kết hợp thanh hành trình 3 bước */}
+          <div className={styles.detailTopBar}>
+            <button
+              type="button"
+              className={styles.toggleHistoryBtn}
+              aria-expanded={!historyCollapsed}
+              onClick={() => setHistoryCollapsed((prev) => !prev)}
+            >
+              {historyCollapsed ? (
+                <>
+                  <PanelLeftOpen
+                    size={16}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {jobMatchingContent.expandHistoryLabel} (
+                    {localCreateTasks.length + history.length})
+                  </span>
+                  {totalProcessingCount > 0 && (
+                    <span className={`${styles.badge} ${styles.toneWarning}`}>
+                      <Loader2
+                        size={12}
+                        className={styles.spinner}
+                        aria-hidden="true"
+                      />
+                      {totalProcessingCount}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <PanelLeftClose
+                    size={16}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>{jobMatchingContent.collapseHistoryLabel}</span>
+                </>
+              )}
+            </button>
+
+            <nav className={styles.stepper} aria-label="Tiến trình phân tích">
+              {jobMatchingContent.stepperSteps.map((stepLabel, idx) => {
+                const isDone = idx < currentStepIndex;
+                const isCurrent = idx === currentStepIndex;
+                return (
+                  <span
+                    key={stepLabel}
+                    aria-current={isCurrent ? "step" : undefined}
+                    className={[
+                      styles.stepItem,
+                      isDone ? styles.stepDone : "",
+                      isCurrent ? styles.stepCurrent : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    {isDone && <Check size={12} aria-hidden="true" />}
+                    {stepLabel}
+                  </span>
+                );
+              })}
+            </nav>
+          </div>
 
           {authNotice && (
             <div
