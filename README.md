@@ -1,38 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HireUS Tools — Frontend
 
-## Getting Started
+Chạy `npm ci` rồi `npm run dev` trong repo FE. Mở [trang chủ](http://localhost:3000/) hoặc [đăng nhập](http://localhost:3000/login). Dùng đúng hostname `localhost` từ lúc bắt đầu đến khi quay lại để trình duyệt gửi cookie PKCE.
 
-Các biến môi trường dành cho máy phát triển nằm trong [.env.example](.env.example). Sao chép thành `.env.local` và điền URL, publishable key của Supabase khi làm việc với Auth. Mẫu dùng cổng 3000 cho Next.js và 3001 cho API.
+## Email và mật khẩu
 
-First, run the development server:
+Tại [Tạo tài khoản](http://localhost:3000/login?mode=signup), nhập email, mật khẩu và nhập lại mật khẩu. Bật Email và cho phép đăng ký trong Supabase Auth. Nếu bật xác nhận email, hãy mở liên kết trong cùng trình duyệt đã đăng ký để callback PKCE tạo phiên. Nếu đã xác nhận trên thiết bị khác, quay lại trang đăng nhập và nhập email cùng mật khẩu. Khi tắt xác nhận, Supabase có thể cấp phiên ngay sau đăng ký.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Cấu hình chung cho email và Google OAuth
+
+Sao chép [.env.example](.env.example) thành `.env.local` cạnh `package.json` (hoặc tạo mới theo mẫu bên dưới; mẫu dự phòng sẵn `NEXT_PUBLIC_API_BASE_URL` ở cổng `3001` cho API backend) và khởi động lại Next.js sau khi thay đổi.
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SITE_URL=http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Chỉ dùng publishable key. Đặt Google Client Secret trong cấu hình provider Google của Supabase.
+- Thêm `http://localhost:3000/auth/callback` vào Redirect URLs của Supabase. Google Cloud nhận callback của Supabase tại `https://<project-ref>.supabase.co/auth/v1/callback`.
+- Khi triển khai, đặt `SITE_URL` thành origin HTTPS của frontend và thêm URL callback tương ứng vào Supabase.
+- Sau khi xác thực, trang `/login` hiển thị email. Tải lại để kiểm tra phiên rồi chọn **Đăng xuất** để kết thúc phiên ở trình duyệt hiện tại. Thiếu cấu hình thì nút Google bị khóa.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Luồng theo `BE-HireUS-Tools/database/docs/google_oauth.md` tại `1ff37f6`. Nội dung bốn phân hệ theo PA02 trong `Docs-HireUS-Tools` tại `87117be`. Trang chủ giới thiệu các phân hệ, chưa có dashboard sau đăng nhập.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Kiểm tra
 
-## Learn More
+Chạy `npm run lint`, `npx tsc --noEmit` và `npm run build`. Nếu vừa đổi nhánh và kiểu route Next.js còn cũ, khởi động dev server để Next tạo lại kiểu trong `.next/dev/types`.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Giao diện dùng Inter từ `@fontsource-variable/inter` và biểu tượng `lucide-react`. Hai gói `@supabase/ssr` và `@supabase/supabase-js` trong `package.json` hỗ trợ OAuth và quản lý phiên.

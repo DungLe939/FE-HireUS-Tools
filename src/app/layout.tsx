@@ -1,25 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import "@fontsource-variable/inter";
 import "./globals.css";
+import { vi } from "./vi";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
+// Dùng mô tả chung khi chia sẻ liên kết tới các trang công khai.
 export const metadata: Metadata = {
-  title: "HireUS Tools",
-  description: "Frontend application for HireUS Tools.",
+  title: { default: "HireUS Tools", template: "%s | HireUS Tools" },
+  description: vi.intro,
 };
 
+// Khai báo ngôn ngữ cho trình đọc màn hình và dùng Inter từ gói cục bộ.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="vi" data-scroll-behavior="smooth">
       <body>{children}</body>
     </html>
   );
