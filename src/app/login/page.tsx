@@ -1,0 +1,77 @@
+import { serverClient } from "@/lib/supabase/server";
+import { Footer, Header, Illustration } from "../public-ui";
+import { vi } from "../vi";
+import s from "../page.module.css";
+import EmailForm from "./email-form";
+import Link from "next/link";
+import GoogleButton from "./google-button";
+import { signIn, signOut } from "./actions";
+
+// Tiêu đề riêng cho trang đăng nhập.
+export const metadata = { title: vi.login };
+
+// Chỉ hiển thị email sau khi Supabase xác minh phiên hiện tại.
+export default async function Login({ searchParams }: PageProps<"/login">) {
+  const client = await serverClient(true);
+  const [result, params] = await Promise.all([
+    client?.auth.getUser(),
+    searchParams,
+  ]);
+  const user = result?.data.user;
+  const signup = !user && params.mode === "signup";
+  const sessionError =
+    result?.error && result.error.name !== "AuthSessionMissingError";
+
+  // Không hiển thị trực tiếp thông báo nhận từ nhà cung cấp hoặc URL.
+  const notice = !client
+    ? vi.unavailable
+    : params.error === "logout"
+      ? vi.logoutError
+      : params.error === "oauth"
+        ? vi.oauthError
+        : sessionError
+          ? vi.sessionError
+          : null;
+
+  return (
+    <div className={s.container}>
+      <Header login />
+      <main className={s.login}>
+        <Illustration />
+        <section>
+          <p className={s.label}>{vi.account}</p>
+          <h1>{user ? vi.connected : signup ? vi.signupTitle : vi.welcome}</h1>
+          {user ? (
+            <p className={s.intro}>{user.email}</p>
+          ) : (
+            <>
+              <EmailForm
+                key={String(signup)}
+                signup={signup}
+                disabled={!client}
+              />
+              <p className={s.divider}>{vi.or}</p>
+            </>
+          )}
+          <form action={user ? signOut : signIn}>
+            <GoogleButton signedIn={!!user} disabled={!client} />
+          </form>
+          {!user && (
+            <p className={s.switchMode}>
+              {signup ? vi.returning : vi.newUser}{" "}
+              <Link href={signup ? "/login" : "/login?mode=signup"}>
+                {signup ? vi.login : vi.signup}
+              </Link>
+            </p>
+          )}
+          {notice && (
+            <p role="alert" className={s.notice}>
+              {notice}
+            </p>
+          )}
+        </section>
+      </main>
+      <Footer />
+    </div>
+  );
+}
