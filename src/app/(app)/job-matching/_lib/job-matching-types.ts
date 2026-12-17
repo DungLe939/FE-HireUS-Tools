@@ -162,9 +162,14 @@ export interface SkillGapRecommendation {
   links: RecommendedLink[];
 }
 
+// Chế độ lưu trữ & quyền riêng tư khi khởi tạo phiên đối chiếu CV–JD.
+export type PersistenceMode = "full" | "result_only" | "none";
+
 // Bản tóm tắt một phiên phân tích hiển thị ở danh sách lịch sử (JM-F05).
 export interface AnalysisSummaryItem {
   id: string;
+  // Đánh dấu false với phiên riêng tư tạm trong phiên trình duyệt (chưa ghi vào DB).
+  persisted?: boolean;
   status: AnalysisStatus;
   alignmentStatus: AlignmentStatus;
   cvTitle: string;
@@ -187,6 +192,7 @@ export interface ListAnalysesResponse {
 // Chi tiết đầy đủ của một phiên phân tích (GET /job-matching/analyses/:id).
 export interface AnalysisDetailResponse {
   id: string;
+  persisted?: boolean;
   status: AnalysisStatus;
   alignmentStatus: AlignmentStatus;
   alignmentExplanation: string | null;
@@ -225,6 +231,7 @@ export interface CreateAnalysisInput {
   jdFile?: File | null;
   title?: string;
   company?: string;
+  persistenceMode?: PersistenceMode;
 }
 
 // Xác nhận tình trạng năng lực của người dùng cho từng yêu cầu chưa đạt 1.00.

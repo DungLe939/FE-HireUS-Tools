@@ -19,6 +19,7 @@ import {
   validatePdfFile,
 } from "../_lib/job-matching-api";
 import type {
+  PersistenceMode,
   UploadedCvItem,
   UploadedCvResponse,
 } from "../_lib/job-matching-types";
@@ -88,6 +89,9 @@ export function AnalysisCreateForm({
   const [jdFile, setJdFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
+  // Cho phép người dùng chọn giữ lại PDF/lịch sử hay chạy ở chế độ riêng tư nhanh hơn.
+  const [persistenceMode, setPersistenceMode] =
+    useState<PersistenceMode>("full");
 
   const [uploadingCv, setUploadingCv] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -297,6 +301,7 @@ export function AnalysisCreateForm({
         jdFile: jdMode === "pdf" ? jdFile : undefined,
         title: trimmedTitle || undefined,
         company: trimmedCompany || undefined,
+        persistenceMode,
       },
       {
         jdTitle: resolvedJdTitle,
@@ -681,6 +686,58 @@ export function AnalysisCreateForm({
             }}
           />
         )}
+      </section>
+
+      {/* Khối 3: Tùy chọn quyền riêng tư và lưu trữ tệp PDF / DB */}
+      <section className={s.card}>
+        <h3 className={s.cardTitle}>{c.privacyGroupLabel}</h3>
+
+        <div
+          className={s.chipRow}
+          role="group"
+          aria-label={c.privacyGroupLabel}
+        >
+          <button
+            type="button"
+            aria-pressed={persistenceMode === "full"}
+            className={
+              persistenceMode === "full" ? `${s.chip} ${s.chipActive}` : s.chip
+            }
+            onClick={() => setPersistenceMode("full")}
+          >
+            {c.privacyModeFull}
+          </button>
+          <button
+            type="button"
+            aria-pressed={persistenceMode === "result_only"}
+            className={
+              persistenceMode === "result_only"
+                ? `${s.chip} ${s.chipActive}`
+                : s.chip
+            }
+            onClick={() => setPersistenceMode("result_only")}
+          >
+            {c.privacyModeResultOnly}
+          </button>
+          <button
+            type="button"
+            aria-pressed={persistenceMode === "none"}
+            className={
+              persistenceMode === "none" ? `${s.chip} ${s.chipActive}` : s.chip
+            }
+            onClick={() => setPersistenceMode("none")}
+          >
+            {c.privacyModeNone}
+          </button>
+        </div>
+
+        <p className={s.mutedText}>
+          {persistenceMode === "full"
+            ? c.privacyDescFull
+            : persistenceMode === "result_only"
+              ? c.privacyDescResultOnly
+              : c.privacyDescNone}
+        </p>
       </section>
 
       {/* Tóm tắt trạng thái sẵn sàng đầu vào ngay trước nút đưa vào hàng xử lý nền */}

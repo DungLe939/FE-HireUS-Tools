@@ -48,6 +48,14 @@
   align-items: flex-start;
   gap: 8px;
   min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* Co giãn an toàn vùng chữ tiêu đề và mô tả bên trong Toast khi tên CV/JD quá dài. */
+.toastTitleWrap > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .toastIconSuccess {
@@ -70,6 +78,8 @@
   font-weight: 600;
   color: var(--charred-ash);
   line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .toastDesc {
@@ -125,5 +135,15 @@
   .toastActionBtn,
   .toastCloseBtn {
     transition: opacity 150ms ease, background-color 150ms ease;
+  }
+}
+
+/* Trên màn hình nhỏ (<= 640px), trải đều khay Toast theo chiều ngang để tránh lệch mép phải. */
+@media (max-width: 640px) {
+  .toastDock {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
   }
 }

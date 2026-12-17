@@ -36,26 +36,34 @@
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--charred-ash);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .detailTitle {
-  font-size: var(--title);
+  font-size: clamp(22px, 3vw, var(--title));
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.2;
   color: var(--charred-ash);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .mutedText {
   font-size: var(--caption);
   color: var(--muted-ash);
   line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .bodyText {
   font-size: var(--body);
   color: var(--charred-ash);
   line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Hàng chip lọc trạng thái 32px, tự xuống dòng khi màn hình hẹp. */
@@ -67,8 +75,9 @@
 
 .chip {
   min-height: 32px;
+  max-width: 100%;
   padding: 6px 12px;
-  border-radius: var(--pill);
+  border-radius: var(--inner);
   border: 0;
   background: var(--surface);
   color: var(--charred-ash);
@@ -77,6 +86,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .chipActive {
@@ -89,10 +103,12 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .historyRow {
   width: 100%;
+  min-width: 0;
   text-align: left;
   padding: 12px;
   border-radius: var(--inner);
@@ -118,6 +134,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 .historyRowTitle {
@@ -125,6 +142,9 @@
   font-weight: 600;
   color: var(--charred-ash);
   line-height: 1.35;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
   word-break: break-word;
 }
 
@@ -138,12 +158,20 @@
   flex-wrap: wrap;
 }
 
-/* Hệ thống nút bấm chuẩn ui_context.md (44px tall, pill 999px). */
+/* Đảm bảo tên CV/doanh nghiệp dài trong hàng lịch sử không đẩy tràn khung bên trái. */
+.historyRowMeta > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Hệ thống nút bấm chuẩn ui_context.md (min-height 44px, cho phép xuống dòng trên màn hình hẹp). */
 .btnPrimary,
 .btnSecondary,
 .btnSmall {
-  height: 44px;
-  padding: 0 20px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 20px;
   border-radius: var(--pill);
   font-size: var(--body);
   font-weight: 500;
@@ -151,7 +179,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
 }
 
 .btnPrimary {
@@ -167,8 +197,8 @@
 }
 
 .btnSmall {
-  height: 36px;
-  padding: 0 14px;
+  min-height: 36px;
+  padding: 6px 14px;
   font-size: var(--caption);
   border: 1px solid var(--border);
   background: var(--ash-white);
@@ -191,8 +221,9 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  height: 44px;
-  padding: 0 24px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 24px;
   border: 0;
   border-radius: var(--pill);
   background: var(--ember-core);
@@ -203,7 +234,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
 }
 
 .btnThermal::before {
@@ -234,17 +267,26 @@
   cursor: not-allowed;
 }
 
-/* Badge semantic cho trạng thái phiên và mức phân loại Đỏ/Vàng/Xanh. */
+/* Badge semantic cho trạng thái phiên và mức phân loại Đỏ/Vàng/Xanh; cho phép xuống dòng gọn khi hẹp. */
 .badge {
   min-height: 26px;
-  padding: 3px 10px;
-  border-radius: var(--pill);
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: var(--inner);
   font-size: 12px;
   font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.badge svg {
+  flex: none;
 }
 
 .toneDanger {
@@ -269,15 +311,21 @@
 
 .tagChip {
   min-height: 30px;
+  max-width: 100%;
   padding: 4px 12px;
-  border-radius: var(--pill);
+  border-radius: var(--inner);
   background: var(--soft-ember);
   color: var(--charred-ash);
   font-size: var(--caption);
   font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Header & thanh Tab của cột Detail. */
@@ -294,7 +342,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  flex: 1 1 320px;
+  flex: 1 1 min(320px, 100%);
 }
 
 .tabs {
@@ -311,6 +359,9 @@
   color: var(--muted-ash);
   font-size: var(--body);
   font-weight: 500;
+  max-width: 100%;
+  text-align: left;
+  line-height: 1.3;
   padding: 10px 2px;
   margin-bottom: -1px;
   display: inline-flex;
@@ -334,6 +385,7 @@
   border: 1px solid var(--hairline);
   background: var(--ash-white);
   padding: 24px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -344,6 +396,7 @@
   border: 1px solid var(--hairline);
   background: var(--surface);
   padding: 24px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -353,6 +406,8 @@
   font-size: var(--card-title);
   font-weight: 600;
   color: var(--charred-ash);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Biểu mẫu nhập liệu (height 44px, radius --input-radius 12px, border --border). */
@@ -360,6 +415,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
 }
 
 .fieldRow {
@@ -369,7 +425,7 @@
 }
 
 .field {
-  flex: 1 1 240px;
+  flex: 1 1 min(240px, 100%);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -386,6 +442,8 @@
 .select,
 .textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   border-radius: var(--input-radius);
   border: 1px solid var(--border);
   background: var(--ash-white);
@@ -393,6 +451,11 @@
   font: inherit;
   font-size: var(--body);
   padding: 0 14px;
+}
+
+.select {
+  text-overflow: ellipsis;
+  overflow: hidden;
 }
 
 .input,
@@ -461,7 +524,10 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  flex: 1 1 240px;
+  flex: 1 1 min(240px, 100%);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .emptyState {
@@ -505,6 +571,7 @@
   border-radius: var(--inner);
   border: 1px solid var(--hairline);
   background: var(--ash-white);
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -573,7 +640,7 @@
   flex: none;
 }
 
-/* Dải thống kê điểm (Stat strip) ngăn cách 1px theo ui_context.md. */
+/* Dải thống kê điểm (Stat strip) ngăn cách 1px theo ui_context.md; giữ ô đủ rộng cho badge tiếng Việt. */
 .statStrip {
   display: flex;
   flex-wrap: wrap;
@@ -585,13 +652,19 @@
 }
 
 .statCell {
-  flex: 1 1 200px;
+  flex: 1 1 min(260px, 100%);
   min-width: 0;
   background: var(--ash-white);
   padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.statCell > div {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .bigNumber {
@@ -607,18 +680,20 @@
   color: var(--muted-ash);
 }
 
-/* Bảng đối chiếu chi tiết cuộn ngang an toàn trong container. */
+/* Bảng đối chiếu chi tiết cuộn ngang an toàn trong container, giữ đủ bề rộng cho từng cột. */
 .tableContainer {
+  max-width: 100%;
   border: 1px solid var(--hairline);
   border-radius: var(--container-radius);
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--ash-white);
 }
 
 .table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 680px;
+  min-width: 720px;
 }
 
 .table th {
@@ -629,6 +704,8 @@
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  line-height: 1.35;
+  vertical-align: middle;
   padding: 14px 20px;
 }
 
@@ -639,12 +716,37 @@
   font-size: var(--body);
   line-height: 1.45;
   color: var(--charred-ash);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Phân bổ độ rộng hợp lý cho 4 cột bảng đối chiếu, tránh cột "Mức đáp ứng" bị ép chữ theo chiều dọc. */
+.colRequirement {
+  width: 28%;
+}
+
+.colFulfillment {
+  width: 132px;
+  white-space: nowrap;
+}
+
+.colFulfillment .badge {
+  white-space: nowrap;
+}
+
+.colEvidence {
+  width: 30%;
+}
+
+.colExplanation {
+  width: auto;
 }
 
 .evidenceStack {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .evidenceItem {
@@ -652,6 +754,9 @@
   border-radius: var(--input-radius);
   border: 1px solid var(--hairline);
   background: var(--surface);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -694,6 +799,7 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  max-width: 100%;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -781,7 +887,8 @@
 /* Nút pill đóng/mở cột Lịch sử bên trái để xem kết quả ở chế độ toàn màn hình. */
 .toggleHistoryBtn {
   min-height: 38px;
-  padding: 0 14px;
+  max-width: 100%;
+  padding: 6px 14px;
   border-radius: var(--pill);
   border: 1px solid var(--border);
   background: var(--ash-white);
@@ -791,7 +898,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.25;
 }
 
 .toggleHistoryBtn:hover {
@@ -800,7 +909,8 @@
 
 /* Thanh hành trình 3 bước gọn ở đầu vùng chi tiết. */
 .stepper {
-  flex: 1 1 320px;
+  flex: 1 1 min(320px, 100%);
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -811,10 +921,13 @@
 }
 
 .stepItem {
+  max-width: 100%;
   padding: 4px 10px;
   border-radius: var(--pill);
   font-size: 12px;
   font-weight: 500;
+  line-height: 1.3;
+  white-space: normal;
   color: var(--muted-ash);
   background: transparent;
   display: inline-flex;
@@ -886,7 +999,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  flex: 1 1 200px;
+  flex: 1 1 min(200px, 100%);
 }
 
 .fileCardText {
@@ -953,6 +1066,13 @@
   color: var(--charred-ash);
 }
 
+/* Đảm bảo tên tệp CV/JD dài ở dòng tóm tắt trước khi gửi không đẩy tràn ngang màn hình nhỏ. */
+.readinessRow > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 /* Bố cục 2 cột đối chiếu yêu cầu (trái) và JD gốc dính (phải) trên màn hình rộng (JM-F02). */
 .reviewSplit {
   display: flex;
@@ -965,7 +1085,7 @@
   min-width: 0;
 }
 
-@media (min-width: 1180px) {
+@media (min-width: 1280px) {
   .reviewSplit {
     flex-direction: row;
     align-items: flex-start;
@@ -1012,6 +1132,11 @@
   flex-wrap: wrap;
 }
 
+.nextStepCard > div {
+  min-width: 0;
+  flex: 1 1 min(220px, 100%);
+}
+
 /* Nhóm 3 nút bấm 1 chạm cho trạng thái năng lực và thanh gửi dính ở JM-F04. */
 .segmentedGroup {
   display: flex;
@@ -1029,7 +1154,7 @@
   font-size: var(--caption);
   font-weight: 500;
   text-align: left;
-  flex: 1 1 200px;
+  flex: 1 1 min(200px, 100%);
 }
 
 .segmentedBtn:hover:not(:disabled) {
@@ -1197,4 +1322,37 @@
   background: var(--surface);
   font-size: var(--caption);
   color: var(--muted-ash);
+}
+
+/* Tinh chỉnh khoảng đệm và bố cục gọn gàng cho màn hình điện thoại (<= 640px). */
+@media (max-width: 640px) {
+  .card,
+  .cardSurface,
+  .statCell,
+  .nextStepCard {
+    padding: 16px;
+  }
+
+  .tabs {
+    gap: 16px;
+  }
+
+  .table th,
+  .table td {
+    padding: 10px 12px;
+  }
+
+  .pdfPreviewFrame {
+    height: clamp(260px, 42vh, 380px);
+  }
+
+  .stickyActionBar {
+    bottom: 8px;
+    padding: 12px 14px;
+  }
+
+  .detailTopBar .toggleHistoryBtn,
+  .detailTopBar .stepper {
+    width: 100%;
+  }
 }

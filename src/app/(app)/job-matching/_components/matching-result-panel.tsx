@@ -227,10 +227,11 @@ export function MatchingResultPanel({
           <table className={s.table}>
             <thead>
               <tr>
-                <th>Yêu cầu JD</th>
-                <th>Mức đáp ứng</th>
-                <th>Bằng chứng từ CV</th>
-                <th>Giải thích đối chiếu</th>
+                {/* Gắn tỷ lệ cột cố định cho 4 cột nhằm tránh cột Mức đáp ứng bị ép dọc trên bảng. */}
+                <th className={s.colRequirement}>Yêu cầu JD</th>
+                <th className={s.colFulfillment}>Mức đáp ứng</th>
+                <th className={s.colEvidence}>Bằng chứng từ CV</th>
+                <th className={s.colExplanation}>Giải thích đối chiếu</th>
               </tr>
             </thead>
             <tbody>
@@ -292,7 +293,7 @@ export function MatchingResultPanel({
                         </div>
                       </td>
 
-                      <td>
+                      <td className={s.colFulfillment}>
                         <span className={`${s.badge} ${fulfillmentTone}`}>
                           {formatFulfillmentPercent(req.fulfillment)}
                         </span>

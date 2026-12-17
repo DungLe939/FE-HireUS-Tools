@@ -1,9 +1,10 @@
-/* Khung App Shell nối liền các cột bằng đường kẻ hairline 1px theo ui_context.md. */
+/* Khung App Shell nối liền các cột bằng đường kẻ hairline 1px theo ui_context.md; dùng overflow-x: clip để không phá position: sticky. */
 .frame {
   display: flex;
   min-height: 100svh;
   gap: 1px;
   background: var(--hairline);
+  overflow-x: clip;
 }
 
 /* Thanh Icon Rail cố định 72px bên trái trên desktop, nền --surface và không bo góc cột. */
@@ -90,6 +91,7 @@
   display: flex;
   flex-direction: column;
   background: var(--ash-white);
+  overflow-x: clip;
 }
 
 /* Bố cục danh sách + chi tiết (list + detail) nối liền bằng đường kẻ hairline 1px. */
@@ -180,5 +182,19 @@
   .detailColumn {
     flex-basis: 100%;
     max-width: none;
+  }
+}
+
+/* Giảm khoảng đệm trên màn hình điện thoại (<= 640px) để tăng diện tích hiển thị nội dung. */
+@media (max-width: 640px) {
+  .rail {
+    padding: 10px 12px;
+  }
+
+  .listColumn,
+  .detailColumn,
+  .panel {
+    padding: 16px;
+    gap: 16px;
   }
 }

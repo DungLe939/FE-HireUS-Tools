@@ -96,6 +96,8 @@ interface JobMatchingTasksContextValue {
   retryFailedCreateTask: (taskId: string) => void;
   dismissTask: (taskId: string) => void;
   getActiveTaskForAnalysis: (analysisId: string) => BackgroundTask | undefined;
+  getEphemeralDetail: (analysisId: string) => AnalysisDetailResponse | undefined;
+  listEphemeralDetails: () => AnalysisDetailResponse[];
   registerWorkspaceOpener: (opener: WorkspaceOpener | null) => void;
   subscribeTaskCompletion: (listener: CompletionListener) => () => void;
 }
@@ -123,19 +125,30 @@ function formatElapsedLabel(seconds: number): string {
  * Huy hiệu hiển thị thời gian đã chạy của một tiến trình nền.
  * Chỉ cập nhật bộ đếm bên trong `setInterval` để tuân thủ quy tắc React 19 (không gọi Date.now() khi render).
  */
-export function ElapsedTimerBadge({ startedAt }: { startedAt: number }) {
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+export function ElapsedTimerBadge({ startedAt }: { startedAt?: number }) {
+  const [elapsedSeconds, setElapsedSeconds] = useState<number | null>(null);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
-    }, 1000);
+    const anchorMs =
+      typeof startedAt === "number" && Number.isFinite(startedAt)
+        ? startedAt
+        : Date.now();
+    const updateElapsed = () => {
+      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - anchorMs) / 1000)));
+    };
+    const immediate = window.setTimeout(updateElapsed, 0);
+    const timer = window.setInterval(updateElapsed, 1000);
     return () => {
+      window.clearTimeout(immediate);
       window.clearInterval(timer);
     };
   }, [startedAt]);
 
-  return <span>{formatElapsedLabel(elapsedSeconds)}</span>;
+  return (
+    <span>
+      {elapsedSeconds === null ? "…" : formatElapsedLabel(elapsedSeconds)}
+    </span>
+  );
 }
 
 /**
@@ -157,6 +170,10 @@ export function JobMatchingTasksProvider({
   // Giữ trạng thái nội bộ trong ref để tránh trùng lệnh và giao tiếp mượt với subscriber/workspace.
   const tasksRef = useRef<BackgroundTask[]>([]);
   const runningAnalysisIdsRef = useRef<Set<string>>(new Set());
+  // Lưu tạm kết quả các phiên chạy ở chế độ riêng tư (persisted=false) trong bộ nhớ trình duyệt.
+  const ephemeralDetailsRef = useRef<Map<string, AnalysisDetailResponse>>(
+    new Map(),
+  );
   const eventSeqRef = useRef<number>(0);
   const openerRef = useRef<WorkspaceOpener | null>(null);
   const completionListenersRef = useRef<Set<CompletionListener>>(new Set());
@@ -276,6 +293,9 @@ export function JobMatchingTasksProvider({
       void (async () => {
         try {
           const detail = await createAnalysis(input);
+          if (detail.persisted === false) {
+            ephemeralDetailsRef.current.set(detail.id, detail);
+          }
           commitTasks((prev) => prev.filter((item) => item.taskId !== taskId));
           emitCompletion({
             taskId,
@@ -571,6 +591,16 @@ export function JobMatchingTasksProvider({
     [tasks],
   );
 
+  // Truy xuất kết quả phiên chạy ở chế độ riêng tư đang giữ trong RAM trình duyệt.
+  const getEphemeralDetail = useCallback((analysisId: string) => {
+    return ephemeralDetailsRef.current.get(analysisId);
+  }, []);
+
+  // Liệt kê các phiên riêng tư gần nhất đang mở trong phiên trình duyệt hiện tại.
+  const listEphemeralDetails = useCallback(() => {
+    return Array.from(ephemeralDetailsRef.current.values()).reverse();
+  }, []);
+
   const activeTaskCount = useMemo(
     () => tasks.filter((item) => item.phase === "running").length,
     [tasks],
@@ -587,6 +617,8 @@ export function JobMatchingTasksProvider({
       retryFailedCreateTask,
       dismissTask,
       getActiveTaskForAnalysis,
+      getEphemeralDetail,
+      listEphemeralDetails,
       registerWorkspaceOpener,
       subscribeTaskCompletion,
     }),
@@ -600,6 +632,8 @@ export function JobMatchingTasksProvider({
       retryFailedCreateTask,
       dismissTask,
       getActiveTaskForAnalysis,
+      getEphemeralDetail,
+      listEphemeralDetails,
       registerWorkspaceOpener,
       subscribeTaskCompletion,
     ],

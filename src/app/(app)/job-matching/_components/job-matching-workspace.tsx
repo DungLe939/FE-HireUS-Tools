@@ -15,6 +15,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Shield,
   Sparkles,
   X,
 } from "lucide-react";
@@ -120,6 +121,7 @@ function toAnalysisSummary(
 ): AnalysisSummaryItem {
   return {
     id: detail.id,
+    persisted: detail.persisted,
     status: detail.status,
     alignmentStatus: detail.alignmentStatus,
     cvTitle: detail.cvSnapshot.title,
@@ -172,6 +174,8 @@ export function JobMatchingWorkspace({
     retryFailedCreateTask,
     dismissTask,
     getActiveTaskForAnalysis,
+    getEphemeralDetail,
+    listEphemeralDetails,
     registerWorkspaceOpener,
     subscribeTaskCompletion,
   } = useJobMatchingTasks();
@@ -257,11 +261,21 @@ export function JobMatchingWorkspace({
       setMode("detail");
       setSelectedPendingTaskId(null);
       setSelectedId(analysisId);
-      setLoadingDetail(true);
       setDetailError(null);
       setDetailAuthError(false);
-      syncUrlWithAnalysis(analysisId, preferredTab ?? null);
       scrollToDetailOnMobile();
+
+      const ephemeral = getEphemeralDetail(analysisId);
+      if (ephemeral) {
+        syncUrlWithAnalysis(null);
+        setSelectedDetail(ephemeral);
+        setLoadingDetail(false);
+        setActiveTab("result");
+        return;
+      }
+
+      setLoadingDetail(true);
+      syncUrlWithAnalysis(analysisId, preferredTab ?? null);
 
       try {
         const detail = await getAnalysisDetail(analysisId);
@@ -284,7 +298,7 @@ export function JobMatchingWorkspace({
         }
       }
     },
-    [scrollToDetailOnMobile, upsertHistorySummary],
+    [scrollToDetailOnMobile, upsertHistorySummary, getEphemeralDetail],
   );
 
   // Đăng ký trình mở phiên cho Toast dock để bấm nút trên Toast chuyển ngay tab/phiên khi đang ở đây.
@@ -321,7 +335,9 @@ export function JobMatchingWorkspace({
           setDetailError(null);
           setDetailAuthError(false);
           setActiveTab(resolveTargetTab(event.detail));
-          syncUrlWithAnalysis(event.detail.id);
+          syncUrlWithAnalysis(
+            event.detail.persisted === false ? null : event.detail.id,
+          );
         }
         return;
       }
@@ -346,15 +362,25 @@ export function JobMatchingWorkspace({
     let cancelled = false;
 
     async function loadInitialWorkspace() {
+      const initialEphemeral = initialAnalysisId
+        ? getEphemeralDetail(initialAnalysisId)
+        : undefined;
       const listPromise = Promise.all([listAnalyses(50, 0), listUploadedCvs()]);
-      const detailPromise = initialAnalysisId
-        ? getAnalysisDetail(initialAnalysisId)
-        : Promise.resolve(null);
+      const detailPromise =
+        initialAnalysisId && !initialEphemeral
+          ? getAnalysisDetail(initialAnalysisId)
+          : Promise.resolve(initialEphemeral ?? null);
 
       try {
         const [analysesRes, cvsRes] = await listPromise;
         if (!cancelled) {
-          setHistory(analysesRes.items);
+          const ephemeralSummaries =
+            listEphemeralDetails().map(toAnalysisSummary);
+          const ephemeralIds = new Set(ephemeralSummaries.map((s) => s.id));
+          setHistory([
+            ...ephemeralSummaries,
+            ...analysesRes.items.filter((item) => !ephemeralIds.has(item.id)),
+          ]);
           setSavedCvs(cvsRes.items);
           setListError(null);
           setListAuthError(false);
@@ -409,7 +435,7 @@ export function JobMatchingWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [initialAnalysisId, initialTab]);
+  }, [initialAnalysisId, initialTab, getEphemeralDetail, listEphemeralDetails]);
 
   // Tự động thăm dò lại mỗi 3 giây nếu sau khi F5 vẫn còn phiên phía máy chủ ở trạng thái extracting/matching.
   const hasServerProcessingItems =
@@ -428,10 +454,21 @@ export function JobMatchingWorkspace({
         try {
           const analysesRes = await listAnalyses(50, 0);
           if (!cancelled) {
-            setHistory(analysesRes.items);
+            setHistory((prev) => {
+              const ephem = prev.filter((item) => item.persisted === false);
+              const ephemIds = new Set(ephem.map((item) => item.id));
+              return [
+                ...ephem,
+                ...analysesRes.items.filter((item) => !ephemIds.has(item.id)),
+              ];
+            });
           }
           const currentSelected = selectedIdRef.current;
-          if (currentSelected && modeRef.current === "detail") {
+          if (
+            currentSelected &&
+            modeRef.current === "detail" &&
+            !getEphemeralDetail(currentSelected)
+          ) {
             const detail = await getAnalysisDetail(currentSelected);
             if (!cancelled && selectedIdRef.current === currentSelected) {
               setSelectedDetail(detail);
@@ -450,7 +487,7 @@ export function JobMatchingWorkspace({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [hasServerProcessingItems]);
+  }, [hasServerProcessingItems, getEphemeralDetail]);
 
   // Tải lại danh sách lịch sử và kho CV khi người dùng bấm nút Thử lại.
   async function handleReloadList() {
@@ -937,6 +974,23 @@ export function JobMatchingWorkspace({
                         />
                         <ElapsedTimerBadge startedAt={runningTask.startedAt} />
                       </span>
+                    ) : isServerRunning ? (
+                      <span className={`${styles.badge} ${styles.toneWarning}`}>
+                        <Loader2
+                          size={12}
+                          className={styles.spinner}
+                          aria-hidden="true"
+                        />
+                        <ElapsedTimerBadge
+                          startedAt={
+                            Number.isFinite(
+                              Date.parse(item.updatedAt || item.createdAt),
+                            )
+                              ? Date.parse(item.updatedAt || item.createdAt)
+                              : undefined
+                          }
+                        />
+                      </span>
                     ) : (
                       /* Chỉ hiển thị điểm % khi phiên đã chấm xong; không dùng màu đỏ 0% cho trạng thái chờ/lỗi. */
                       item.finalScore !== null && (
@@ -971,15 +1025,24 @@ export function JobMatchingWorkspace({
                   )}
 
                   <div className={styles.historyRowMeta}>
-                    <span
-                      className={`${styles.badge} ${
-                        isServerRunning
-                          ? styles.toneWarning
-                          : getToneClass(statusMeta.tone)
-                      }`}
-                    >
-                      {runningTask ? runningTask.stageLabel : statusMeta.label}
-                    </span>
+                    <div className={styles.actionRow}>
+                      <span
+                        className={`${styles.badge} ${
+                          isServerRunning
+                            ? styles.toneWarning
+                            : getToneClass(statusMeta.tone)
+                        }`}
+                      >
+                        {runningTask ? runningTask.stageLabel : statusMeta.label}
+                      </span>
+                      {item.persisted === false && (
+                        <span
+                          className={`${styles.badge} ${styles.toneNeutral}`}
+                        >
+                          {jobMatchingContent.ephemeralBadge}
+                        </span>
+                      )}
+                    </div>
                     <span>{formatDateTimeVi(item.updatedAt)}</span>
                   </div>
                 </button>
@@ -1233,6 +1296,18 @@ export function JobMatchingWorkspace({
                 </div>
               </div>
 
+              {selectedDetail.persisted === false && (
+                <div
+                  role="status"
+                  className={`${styles.banner} ${styles.toneNeutral}`}
+                >
+                  <div className={styles.bannerContent}>
+                    <Shield size={18} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{jobMatchingContent.ephemeralBanner}</span>
+                  </div>
+                </div>
+              )}
+
               {isMatched ? (
                 <>
                   {/* Thanh chuyển 2 tab (Kết quả đối chiếu & Hướng cải thiện) khi phiên đã chấm điểm */}
@@ -1280,6 +1355,24 @@ export function JobMatchingWorkspace({
                       detail={selectedDetail}
                       onOpenSkillGap={() => setActiveTab("skillGap")}
                     />
+                  ) : selectedDetail.persisted === false ? (
+                    <section className={styles.card}>
+                      <div
+                        role="status"
+                        className={`${styles.banner} ${styles.toneNeutral}`}
+                      >
+                        <div className={styles.bannerContent}>
+                          <Shield
+                            size={18}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {jobMatchingContent.ephemeralSkillGapNotice}
+                          </span>
+                        </div>
+                      </div>
+                    </section>
                   ) : (
                     <SkillGapPanel
                       key={selectedDetail.id}
@@ -1292,6 +1385,11 @@ export function JobMatchingWorkspace({
                 selectedDetail.status === "matching" ? (
                 <AiProgressBanner
                   active
+                  startedAt={
+                    getActiveTaskForAnalysis(selectedDetail.id)?.startedAt ??
+                    selectedDetail.updatedAt ??
+                    selectedDetail.createdAt
+                  }
                   title={
                     selectedDetail.status === "matching"
                       ? jobMatchingContent.progress.confirmingTitle
@@ -1392,18 +1490,20 @@ export function JobMatchingWorkspace({
                   </div>
 
                   <div className={styles.actionRow}>
-                    <button
-                      type="button"
-                      className={styles.btnThermal}
-                      onClick={() => startRetryTask(selectedDetail)}
-                    >
-                      <RotateCcw
-                        size={16}
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      {sp.retryButton}
-                    </button>
+                    {selectedDetail.persisted !== false && (
+                      <button
+                        type="button"
+                        className={styles.btnThermal}
+                        onClick={() => startRetryTask(selectedDetail)}
+                      >
+                        <RotateCcw
+                          size={16}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        {sp.retryButton}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={styles.btnSecondary}

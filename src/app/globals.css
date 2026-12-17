@@ -41,6 +41,11 @@
   margin: 0;
   padding: 0;
 }
+/* Ngăn thanh cuộn ngang ngoài ý muốn nhưng vẫn giữ nguyên hành vi position: sticky ở các cột. */
+html,
+body {
+  overflow-x: clip;
+}
 body {
   background: var(--ash-white);
   color: var(--charred-ash);

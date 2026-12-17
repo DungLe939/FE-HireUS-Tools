@@ -131,6 +131,9 @@ export async function createAnalysis(
   if (input.company && input.company.trim()) {
     formData.append("company", input.company.trim());
   }
+  if (input.persistenceMode) {
+    formData.append("persistenceMode", input.persistenceMode);
+  }
 
   return fetchBackendWithBrowserAuth<AnalysisDetailResponse>(
     "/job-matching/analyses",

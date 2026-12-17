@@ -8,27 +8,58 @@ interface AiProgressBannerProps {
   active: boolean;
   title: string;
   description: string;
+  startedAt?: number | string | null;
 }
 
-// Thành phần bên trong chỉ mount khi đang xử lý để bộ đếm giây tự đặt lại từ 0 mỗi lần chạy.
+// Quy đổi mốc thời gian bắt đầu (epoch ms hoặc chuỗi ISO) về timestamp hợp lệ.
+function resolveStartedAtMs(startedAt?: number | string | null): number | null {
+  if (typeof startedAt === "number" && Number.isFinite(startedAt)) {
+    return startedAt;
+  }
+  if (typeof startedAt === "string" && startedAt.trim()) {
+    const parsed = Date.parse(startedAt);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return null;
+}
+
+// Định dạng số giây đã trôi qua sang chuỗi tiếng Việt dễ đọc.
+function formatElapsedVi(seconds: number): string {
+  if (seconds < 60) {
+    return `${seconds} giây`;
+  }
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins} phút ${secs} giây`;
+}
+
+// Thành phần bên trong neo bộ đếm giây theo startedAt thật (giữ nguyên thời gian đã chạy kể cả sau khi reload trang).
 function AiProgressBannerBody({
   title,
   description,
+  startedAt,
 }: {
   title: string;
   description: string;
+  startedAt?: number | string | null;
 }) {
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number | null>(null);
 
-  // Đếm thời gian thực giúp người dùng yên tâm trong lúc chờ AI hoặc trích xuất PDF.
+  // Tính khoảng thời gian từ mốc startedAt thật của tác vụ/server để không bị reset về 0 sau khi F5.
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
+    const anchorMs = resolveStartedAtMs(startedAt) ?? Date.now();
+    const updateElapsed = () => {
+      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - anchorMs) / 1000)));
+    };
+    const immediate = window.setTimeout(updateElapsed, 0);
+    const timer = window.setInterval(updateElapsed, 1000);
     return () => {
+      window.clearTimeout(immediate);
       window.clearInterval(timer);
     };
-  }, []);
+  }, [startedAt]);
 
   return (
     <div
@@ -41,7 +72,11 @@ function AiProgressBannerBody({
         <div>
           <strong>{title}</strong>
           <p className={s.bodyText}>{description}</p>
-          <p className={s.mutedText}>Đã xử lý {elapsedSeconds} giây…</p>
+          <p className={s.mutedText}>
+            {elapsedSeconds === null
+              ? "Đang xử lý…"
+              : `Đã xử lý ${formatElapsedVi(elapsedSeconds)}…`}
+          </p>
         </div>
       </div>
     </div>
@@ -55,7 +90,14 @@ export function AiProgressBanner({
   active,
   title,
   description,
+  startedAt = null,
 }: AiProgressBannerProps) {
   if (!active) return null;
-  return <AiProgressBannerBody title={title} description={description} />;
+  return (
+    <AiProgressBannerBody
+      title={title}
+      description={description}
+      startedAt={startedAt}
+    />
+  );
 }

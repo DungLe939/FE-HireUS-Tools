@@ -30,6 +30,11 @@ export const jobMatchingContent = {
   clearSearchLabel: "Xóa từ khóa tìm kiếm",
   collapseHistoryLabel: "Thu gọn lịch sử",
   expandHistoryLabel: "Mở lịch sử",
+  ephemeralBadge: "Tạm",
+  ephemeralBanner:
+    "Chế độ riêng tư: CV, JD và kết quả chỉ hiển thị tạm trong phiên trình duyệt này, không lưu vào cơ sở dữ liệu hay kho tệp.",
+  ephemeralSkillGapNotice:
+    "Tab Hướng cải thiện cần phiên được lưu trên hệ thống. Hãy chọn chế độ 'Chỉ lưu kết quả' hoặc 'Lưu đầy đủ' ở lần phân tích tiếp theo để sử dụng.",
   stepperSteps: [
     "1. Chọn CV & JD",
     "2. Kết quả đối chiếu",
@@ -130,6 +135,16 @@ export const jobMatchingContent = {
     readinessPrefix: "Sẵn sàng gửi:",
     readinessCvMissing: "Chưa có nguồn CV",
     readinessJdMissing: "Chưa có nguồn JD",
+    privacyGroupLabel: "3. Quyền riêng tư & lưu trữ",
+    privacyModeFull: "Lưu đầy đủ (tệp PDF + lịch sử)",
+    privacyModeResultOnly: "Chỉ lưu kết quả (không lưu tệp · nhanh hơn)",
+    privacyModeNone: "Riêng tư (không lưu DB & tệp · nhanh hơn)",
+    privacyDescFull:
+      "Lưu tệp CV/JD gốc để xem lại hoặc dùng lại sau này cùng lịch sử phân tích (có thể chậm hơn khi tải tệp PDF mới lên máy chủ lưu trữ).",
+    privacyDescResultOnly:
+      "Bỏ tải tệp PDF gốc lên Storage để giảm ~40–60 giây chờ. Vẫn lưu kết quả vào lịch sử và hỗ trợ Thử lại / Hướng cải thiện.",
+    privacyDescNone:
+      "Xử lý hoàn toàn trong bộ nhớ tạm, không lưu tệp hay nội dung CV/JD vào hệ thống. Kết quả sẽ mất khi tải lại trang và không dùng được tab Hướng cải thiện.",
   },
 
   // Khung chi tiết 2 tab cho phiên đã chấm điểm xong.
