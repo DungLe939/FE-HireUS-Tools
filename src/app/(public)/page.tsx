@@ -52,14 +52,14 @@ export default async function Home() {
             <div className={s.buttons}>
               {signedIn ? (
                 <>
-                  <a href="#tools" className={s.primary}>
+                  <Link href="/dashboard" className={s.primary}>
+                    {vi.openDashboard}
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
+                  <a href="#tools" className={s.secondary}>
                     {vi.explore}
                     <ArrowDown size={16} aria-hidden="true" />
                   </a>
-                  <Link href="/login" className={s.secondary}>
-                    {vi.account}
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </Link>
                 </>
               ) : (
                 <>

@@ -63,7 +63,10 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
             <>
               <p className={s.intro}>{user.email ?? vi.account}</p>
               <div className={s.signedInActions}>
-                <Link href="/" className={s.primary}>
+                <Link href="/dashboard" className={s.primary}>
+                  {vi.openDashboard}
+                </Link>
+                <Link href="/" className={s.secondary}>
                   {vi.home}
                 </Link>
                 <form action={signOut}>
