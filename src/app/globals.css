@@ -1,36 +1,77 @@
-@import "../styles/tokens.css";
-
-/* Thiết lập nền Warm-Minimal chung cho toàn ứng dụng theo ui_context.md */
-html {
-  height: 100%;
+/* Bảng màu, cỡ chữ và bán kính theo ui_context của HireUS. */
+:root {
+  --ash-white: #fffbf7;
+  --surface: #f4efea;
+  --soft-ember: #fdebd6;
+  --spark-ash: #f9d9b0;
+  --glowing-cinder: #f2934d;
+  --blazing-ember: #e85d2c;
+  --ember-core: #c1341a;
+  --coal: #8a2b25;
+  --charred-ash: #2b1210;
+  --muted-ash: #6e5a53;
+  --hairline: #eadfd6;
+  --border: #e3d6cb;
+  --heat-yellow: #fac76b;
+  --status-warning: #854d0e;
+  --status-warning-bg: #fefce8;
+  --status-danger: #991b1b;
+  --status-danger-bg: #fef2f2;
+  --status-success: #166534;
+  --status-success-bg: #f0fdf4;
+  --pill: 999px;
+  --card: 22px;
+  --container-radius: 20px;
+  --inner: 14px;
+  --input-radius: 12px;
+  --hero: clamp(32px, 4.2vw, 48px);
+  --heading: clamp(28px, 3.4vw, 40px);
+  --title: 28px;
+  --page-title: 24px;
+  --brand: 24px;
+  --card-title: 15px;
+  --body: 14px;
+  --caption: 13px;
+  --label: 11px;
 }
 
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  background: var(--surface);
-  color: var(--charred-ash);
-  font-family: var(--font-sans);
-  font-size: var(--text-body);
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
+/* Giữ vùng tương tác rõ ràng khi điều hướng bằng bàn phím. */
 * {
   box-sizing: border-box;
-  padding: 0;
   margin: 0;
+  padding: 0;
 }
-
+/* Ngăn thanh cuộn ngang ngoài ý muốn nhưng vẫn giữ nguyên hành vi position: sticky ở các cột. */
+html,
+body {
+  overflow-x: clip;
+}
+body {
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font:
+    400 var(--body)/1.5 "Inter Variable",
+    system-ui,
+    sans-serif;
+}
 a {
   color: inherit;
   text-decoration: none;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--charred-ash);
+  outline-offset: 3px;
+}
+.lucide {
+  stroke-width: 1.75;
+  flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }

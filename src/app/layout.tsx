@@ -1,25 +1,22 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { Inter } from "next/font/google";
+import "@fontsource-variable/inter";
+import { JobMatchingTasksProvider } from "@/components/job-matching/background-tasks-provider";
 import "./globals.css";
+import { vi } from "./(public)/_content/vi";
 
-// Nạp font Inter đầy đủ subset tiếng Việt (400/500/600) theo quy định ui_context.md.
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600"],
-});
-
+// Dùng mô tả chung khi chia sẻ liên kết tới các trang công khai.
 export const metadata: Metadata = {
-  title: "HireUS Tools — Luyện phỏng vấn giọng nói (VMI)",
-  description: "Nền tảng hỗ trợ chuẩn bị phỏng vấn và ứng tuyển CNTT — HireUS Tools.",
+  title: { default: "HireUS Tools", template: "%s | HireUS Tools" },
+  description: vi.intro,
 };
 
-// Layout gốc áp dụng biến font Inter và ngôn ngữ mặc định tiếng Việt cho toàn bộ App Router.
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+// Khai báo ngôn ngữ cho trình đọc màn hình, dùng Inter cục bộ và bọc Provider hàng xử lý nền toàn ứng dụng.
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={inter.variable}>
-      <body>{children}</body>
+    <html lang="vi" data-scroll-behavior="smooth">
+      <body>
+        <JobMatchingTasksProvider>{children}</JobMatchingTasksProvider>
+      </body>
     </html>
   );
 }
