@@ -1,39 +1,61 @@
+/* Desktop lấp đầy viewport để cuộn chỉ xảy ra bên trong panel tương ứng. */
 .workspace {
-  min-height: 100vh;
-  padding: 0 clamp(var(--space-16), 3vw, var(--space-32)) var(--space-56);
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0 clamp(var(--space-16), 3vw, var(--space-32)) var(--space-16);
   color: var(--charred-ash);
   background: var(--surface);
   font-family: var(--font-family-sans);
 }
 
-.topBar {
+/* Thanh nhận diện ứng dụng giữ chiều cao ngắn để dành chỗ cho Editor và Preview. */
+.applicationHeader {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  justify-content: space-between;
   width: min(100%, var(--content-width));
+  min-height: 36px;
   margin: 0 auto;
-  padding: var(--space-16) 0;
+  padding: var(--space-4) 0;
   border-bottom: 1px solid var(--hairline);
 }
 
-.brand {
-  display: inline-flex;
+/* Header nghiệp vụ tách khỏi thương hiệu nhưng vẫn gọn theo chiều cao viewport. */
+.workspaceHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   align-items: center;
   gap: var(--space-12);
-  font-size: var(--font-size-card-title);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  flex: 0 0 auto;
+  width: min(100%, var(--content-width));
+  margin: 0 auto;
+  padding: var(--space-8) 0 var(--space-12);
+  border-bottom: 1px solid var(--hairline);
 }
 
-.brandName {
-  color: var(--charred-ash);
+.workspaceTitleBlock {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.workspaceStatus {
+  display: grid;
+  min-width: 0;
+  justify-items: end;
+  gap: var(--space-4);
 }
 
 .draftStatus {
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
-  padding: var(--space-8) var(--space-12);
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--ash-white);
@@ -49,11 +71,6 @@
   background: var(--muted-ash);
 }
 
-.pageIntro {
-  width: min(100%, var(--content-width));
-  margin: var(--space-40) auto var(--space-20);
-}
-
 .eyebrow,
 .panelStep {
   color: var(--muted-ash);
@@ -63,56 +80,740 @@
 }
 
 .pageTitle {
-  margin-top: var(--space-8);
+  margin: 0;
   color: var(--charred-ash);
-  font-size: var(--font-size-detail-title);
+  font-size: var(--font-size-page-title);
   font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.25;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   text-wrap: balance;
 }
 
 .pageDescription {
-  margin-top: var(--space-8);
+  margin: 0;
   color: var(--muted-ash);
-  font-size: var(--font-size-body);
-  line-height: 1.5;
+  font-size: var(--font-size-caption);
+  font-weight: 400;
+  line-height: 1.3;
 }
 
 .draftNotice {
-  width: min(100%, var(--content-width));
-  margin: 0 auto var(--space-24);
-  padding: var(--space-12) var(--space-16);
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-row);
   background: var(--ash-white);
   color: var(--muted-ash);
   font-size: var(--font-size-caption);
-  line-height: 1.5;
+  line-height: 1.3;
 }
 
 .mobileSwitcher {
   display: none;
 }
 
+/* min-height: 0 cho phép hai cột grid co theo chiều cao còn lại của workspace. */
 .workspaceGrid {
+  flex: 1 1 0;
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  align-items: start;
+  align-items: stretch;
   gap: var(--space-24);
   width: min(100%, var(--content-width));
+  min-height: 0;
   margin: 0 auto;
+  overflow: hidden;
+}
+
+/* Print Preview dùng một cột; Editor vẫn được giữ trong DOM để không mất trạng thái. */
+.workspaceGrid[data-view-mode="print-preview"] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .panel {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
   min-width: 0;
+  overflow: hidden;
   padding: var(--space-24);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-card);
   background: var(--ash-white);
 }
 
+/* Editor tự cuộn và chặn cuộn dây chuyền sang panel bên cạnh. */
+.editorPanel {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* Preview giữ thanh chọn mẫu và thanh zoom cố định trên vùng cuộn của trang CV. */
+.previewPanel {
+  min-height: 0;
+  padding: var(--space-16);
+}
+
+.previewPanel .panelHeading {
+  margin-bottom: var(--space-12);
+}
+
+.previewPanelActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.printPreviewButton,
+.printActionButton {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.printPreviewButton:hover,
+.printActionButton:hover {
+  opacity: 0.85;
+}
+
+.printPreviewButton:focus-visible,
+.printActionButton:focus-visible {
+  outline: 2px solid var(--charred-ash);
+  outline-offset: 3px;
+}
+
+.printActionButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.pdfExportHint {
+  flex: 0 0 auto;
+  margin-top: var(--space-4);
+  color: var(--muted-ash);
+  font-size: var(--font-size-caption);
+}
+
+/* Dialog toàn màn hình tạo lớp xem riêng, còn kích thước A4 vẫn do Paged.js quyết định. */
+.printPreviewDialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: var(--ash-white);
+  background: var(--cv-viewer-shell);
+}
+
+.printPreviewDialog::backdrop {
+  background: var(--cv-viewer-shell);
+}
+
+.printViewerShell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--cv-viewer-shell);
+  font-family: var(--font-family-sans);
+}
+
+.printViewerHeader {
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  min-height: var(--space-64);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-8) var(--space-16);
+  border-bottom: 1px solid var(--cv-viewer-line);
+  background: var(--cv-viewer-shell);
+}
+
+.printViewerIdentity,
+.printViewerActions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.printViewerTitle {
+  margin: 0;
+  color: var(--ash-white);
+  font-size: var(--font-size-body);
+  font-weight: 600;
+}
+
+.printViewerToolsToggle,
+.printViewerCloseButton {
+  display: inline-grid;
+  width: var(--control-height);
+  height: var(--control-height);
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--cv-viewer-line);
+  border-radius: var(--radius-control);
+  color: var(--ash-white);
+  background: transparent;
+  cursor: pointer;
+}
+
+.printViewerToolsToggle svg,
+.printViewerCloseButton svg,
+.printViewerToolButton svg {
+  width: var(--space-20);
+  height: var(--space-20);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.printViewerActions {
+  justify-content: flex-end;
+}
+
+.printViewerActions .printPageCount {
+  color: var(--cv-viewer-muted);
+}
+
+.printViewerZoomReadout {
+  min-width: 4ch;
+  color: var(--ash-white);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.printViewerExportButton {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--ash-white);
+  border-radius: var(--radius-control);
+  color: var(--charred-ash);
+  background: var(--ash-white);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.printViewerExportButton:disabled,
+.printViewerToolButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.printViewerLayout {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  transition: grid-template-columns 160ms ease;
+}
+
+.printViewerLayout[data-tools-expanded="true"] {
+  grid-template-columns: minmax(164px, 216px) minmax(0, 1fr);
+}
+
+.printViewerTools {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-16);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--space-12) var(--space-8);
+  border-right: 1px solid var(--cv-viewer-line);
+  background: var(--cv-viewer-rail);
+}
+
+.printViewerToolsHeading {
+  padding: 0 var(--space-8);
+  color: color-mix(in srgb, var(--ash-white) 68%, transparent);
+  font-size: var(--font-size-section-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.printViewerToolGroup {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.printViewerToolButton {
+  display: flex;
+  min-width: 0;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  padding: var(--space-8);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--ash-white);
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-size-caption);
+  text-align: left;
+  cursor: pointer;
+}
+
+.printViewerToolButton[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ash-white) 28%, transparent);
+  background: color-mix(in srgb, var(--ash-white) 13%, transparent);
+}
+
+.printViewerLayout[data-tools-expanded="true"] .printViewerToolButton {
+  justify-content: flex-start;
+  padding-inline: var(--space-12);
+}
+
+.printViewerToolButton span {
+  display: none;
+}
+
+.printViewerLayout[data-tools-expanded="true"] .printViewerToolButton span {
+  display: inline;
+}
+
+.printViewerContent {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--space-8);
+  overflow: hidden;
+  padding: var(--space-12);
+  color: var(--ash-white);
+  background: var(--cv-viewer-shell);
+}
+
+.printViewerContent .printStatusMessage {
+  color: var(--ash-white);
+  background: color-mix(in srgb, var(--ash-white) 9%, var(--cv-viewer-shell));
+}
+
+.printViewerContent .pdfExportHint {
+  margin: 0;
+  color: var(--cv-viewer-muted);
+}
+
+.printViewerStage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: clamp(var(--space-8), 2vw, var(--space-24));
+  background: var(--cv-viewer-canvas);
+}
+
+.printViewerToolsToggle:focus-visible,
+.printViewerCloseButton:focus-visible,
+.printViewerExportButton:focus-visible,
+.printViewerToolButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--heat-yellow);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media screen and (max-width: 700px) {
+  .printViewerHeader {
+    gap: var(--space-8);
+    padding: var(--space-8);
+  }
+
+  .printViewerIdentity,
+  .printViewerActions {
+    gap: var(--space-8);
+  }
+
+  .printViewerLayout {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .printViewerLayout[data-tools-expanded="true"] {
+    grid-template-columns: minmax(144px, 176px) minmax(0, 1fr);
+  }
+
+  .printViewerContent {
+    padding: var(--space-8);
+  }
+
+  .printViewerStage {
+    padding: var(--space-8);
+  }
+}
+
+@media screen and (max-width: 440px) {
+  .printViewerTitle {
+    max-width: 11ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .printViewerExportButton {
+    min-height: var(--control-height);
+    padding-inline: var(--space-8);
+  }
+
+  .printViewerActions .printPageCount {
+    display: none;
+  }
+}
+
+/* Màn hình Print Preview giữ điều khiển cố định ngoài vùng cuộn trang A4. */
+.printPreviewPanel {
+  display: flex;
+  grid-column: 1 / -1;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--space-12);
+  overflow: hidden;
+  padding: var(--space-16);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--ash-white);
+}
+
+.printPreviewHeader {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding-bottom: var(--space-12);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.printPreviewHeader .panelStep {
+  margin-bottom: var(--space-4);
+}
+
+.printPreviewHeader .pageDescription {
+  margin-top: var(--space-4);
+}
+
+.printValidationNotice,
+.printErrorState,
+.printEmptyState,
+.printStatusMessage {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-row);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.printValidationNotice {
+  color: var(--status-warning);
+  background: var(--status-warning-bg);
+}
+
+.printValidationNotice p,
+.printErrorState p,
+.printEmptyState p {
+  margin: 0;
+}
+
+.printValidationNotice ul {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-8) 0 0;
+  padding-left: var(--space-20);
+}
+
+.printErrorState {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+.printEmptyState {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-12);
+  margin: auto;
+  max-width: 520px;
+  color: var(--charred-ash);
+  background: var(--surface);
+}
+
+.printEmptyState h3 {
+  margin: 0;
+  font-size: var(--font-size-card-title);
+  font-weight: 600;
+}
+
+.printStatusMessage {
+  color: var(--muted-ash);
+  background: var(--surface);
+}
+
+.printPreviewToolbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.printPreviewToolbarEnd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-12);
+}
+
+.printPageCount {
+  color: var(--muted-ash);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tạo khung cuộn riêng; kích thước logic mỗi trang do Paged.js đặt theo @page A4. */
+.printPreviewStage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: var(--space-16);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-container);
+  background: var(--surface);
+}
+
+.printPreviewFrame {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0 auto;
+}
+
+.printPreviewScaledContent {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max-content;
+  transform-origin: top center;
+}
+
+.printPreviewScaledContent :global(.pagedjs_pages) {
+  display: flex !important;
+  width: max-content;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-24);
+  margin: 0 !important;
+}
+
+.printPreviewScaledContent :global(.pagedjs_page) {
+  box-sizing: border-box;
+  margin: 0 !important;
+  border: 1px solid var(--hairline);
+  background: var(--ash-white);
+  box-shadow: none !important;
+}
+
+.printPreviewScaledContent :global(.pagedjs_pagebox) {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.printPreviewScaledContent :global(.pagedjs_area) {
+  background: var(--ash-white);
+}
+
+.printSource {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  z-index: -1;
+  width: 210mm;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.printPaginationOutput {
+  width: max-content;
+}
+
+/* Khi in, chỉ giữ root Paged.js trực tiếp dưới body để application shell không tạo thêm sheet. */
+@media print {
+  @page {
+    /* Dùng cùng khổ A4 dọc với stylesheet phân trang của Paged.js. */
+    size: A4 portrait !important;
+    margin: 0 !important;
+  }
+
+  :global(html),
+  :global(body) {
+    width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+  }
+
+  /* Ẩn mọi ứng dụng con trực tiếp; print root không nằm dưới parent bị display:none. */
+  :global(body > :not([data-cv-paged-print-root="true"])) {
+    display: none !important;
+  }
+
+  :global(body > [data-cv-paged-print-root="true"]) {
+    position: static !important;
+    display: block !important;
+    width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: none !important;
+    zoom: 1 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .printDocumentRoot .printPaginationOutput {
+    position: static !important;
+    display: block !important;
+    width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    visibility: visible !important;
+    transform: none !important;
+    zoom: 1 !important;
+  }
+
+  /* Paged.js đã xác định break points; bỏ gap màn hình để mỗi trang in khớp một tờ A4. */
+  .printDocumentRoot :global(.pagedjs_pages) {
+    display: block !important;
+    width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+    zoom: 1 !important;
+  }
+
+  .printDocumentRoot :global(.pagedjs_page) {
+    box-sizing: border-box !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    max-height: 297mm !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: var(--ash-white) !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    break-inside: avoid !important;
+    transform: none !important;
+    zoom: 1 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Mỗi Paged.js sheet vốn đã chứa cả trang; không cho khung zoom hoặc gap đổi kích thước giấy. */
+  .printDocumentRoot :global(.pagedjs_sheet) {
+    box-sizing: border-box !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    max-height: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    zoom: 1 !important;
+  }
+
+  /* Xóa transform/zoom còn sót trên các lớp nội dung con của trang đã phân trang. */
+  .printDocumentRoot :global(.pagedjs_pagebox),
+  .printDocumentRoot :global(.pagedjs_area),
+  .printDocumentRoot :global(.pagedjs_page_content) {
+    transform: none !important;
+    zoom: 1 !important;
+  }
+
+  .printDocumentRoot :global(.pagedjs_area) {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .printDocumentRoot :global(.pagedjs_page:last-child) {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+}
+
 .panelHeading {
+  flex: 0 0 auto;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -185,15 +886,38 @@
   grid-column: 1 / -1;
 }
 
+/* Nới riêng ô tóm tắt một chút vào hai bên lề để có thêm bề rộng nhập liệu. */
+.summaryField {
+  margin-right: calc(0px - var(--space-4));
+  margin-left: calc(0px - var(--space-4));
+}
+
+/* Căn label trong cột riêng để trạng thái bắt buộc không dính sát nội dung nhập. */
 .fieldLabel {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-8);
-  margin-bottom: var(--space-8);
+  margin: 0;
   color: var(--charred-ash);
   font-size: var(--font-size-body);
   font-weight: 500;
+}
+
+/* Giữ label và nội dung trợ giúp tách khỏi input nhưng vẫn xếp gọn trong panel hẹp. */
+.fieldControl {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.fieldHelp {
+  margin: 0;
+  color: var(--muted-ash);
+  font-size: var(--font-size-caption);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .requiredLabel {
@@ -225,7 +949,9 @@
 .textArea {
   min-height: calc(var(--control-height) * 2);
   padding: var(--space-12);
-  resize: vertical;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  resize: none;
 }
 
 .textInput::placeholder,
@@ -240,7 +966,7 @@
 }
 
 .fieldError {
-  margin-top: var(--space-8);
+  margin: 0;
   padding: var(--space-8) var(--space-12);
   border: 1px solid var(--status-danger);
   border-radius: var(--radius-row);
@@ -256,6 +982,20 @@
   justify-content: space-between;
   gap: var(--space-12);
 }
+
+  /* Giữ nút nhập GitHub là thao tác phụ trong cùng hàng với nút thêm dự án. */
+  .collectionHeadingActions {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-8);
+  }
+
+  .githubImportTrigger {
+    color: var(--ember-core);
+  }
 
 .sectionDescription {
   margin-top: var(--space-4);
@@ -346,13 +1086,252 @@
 }
 
 .templateSelector {
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-8);
   margin: 0 0 var(--space-20);
 }
 
-.templateOption {
+.previewPanel .templateSelector {
+  margin-bottom: var(--space-12);
+}
+
+/* Bố trí hai lựa chọn khởi tạo CV theo cùng kiểu thẻ chọn template hiện có. */
+.startingPointSelector {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin: 0 0 var(--space-24);
+}
+
+/* Trợ lý nằm trong Editor và luôn giữ riêng trạng thái đề xuất khỏi dữ liệu CV. */
+.aiAssistant {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0 0 var(--space-24);
+  padding: var(--space-16);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.aiAssistantHeading,
+.aiAssistantActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.aiAssistantEyebrow {
+  margin: 0 0 var(--space-4);
+  color: var(--muted-ash);
+  font-size: var(--font-size-section-label);
+  letter-spacing: 0.06em;
+}
+
+.aiAssistantTitle {
+  margin: 0;
+  color: var(--charred-ash);
+  font-size: var(--font-size-card-title);
+  font-weight: 600;
+}
+
+.aiAssistantToggle,
+.aiAssistantPrimaryButton,
+.aiAssistantSecondaryButton {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.aiAssistantPrimaryButton {
+  border-color: var(--ember-core);
+  background: var(--charred-ash);
+  color: var(--ash-white);
+}
+
+.aiAssistantToggle:hover,
+.aiAssistantPrimaryButton:not(:disabled):hover,
+.aiAssistantSecondaryButton:not(:disabled):hover {
+  opacity: 0.85;
+}
+
+.aiAssistantToggle:focus-visible,
+.aiAssistantPrimaryButton:focus-visible,
+.aiAssistantSecondaryButton:focus-visible {
+  outline: 2px solid var(--ember-core);
+  outline-offset: 3px;
+}
+
+.aiAssistantPrimaryButton:disabled,
+.aiAssistantSecondaryButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Tạo vùng trạng thái đủ rộng để người dùng theo dõi request mà không lộ suy luận nội bộ. */
+.aiAssistantThinking {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+  min-height: clamp(160px, 28dvh, 260px);
+  padding: var(--space-24);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--ash-white);
+}
+
+.aiAssistantThinking h4 {
+  margin: 0 0 var(--space-8);
+  color: var(--charred-ash);
+  font-size: var(--font-size-card-title);
+  font-weight: 600;
+}
+
+.aiAssistantThinking p {
+  margin: 0;
+  color: var(--muted-ash);
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+}
+
+.aiAssistantThinkingIndicator {
+  width: var(--space-12);
+  height: var(--space-12);
+  flex: 0 0 auto;
+  margin-top: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--ember-core);
+  animation: aiAssistantThinkingPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes aiAssistantThinkingPulse {
+  50% { opacity: 0.35; }
+}
+
+.aiAssistantTargetLabel {
+  margin: 0;
+  color: var(--muted-ash);
+  font-size: var(--font-size-caption);
+}
+
+.aiAssistantDescription,
+.aiAssistantNotice,
+.aiAssistantStatus,
+.aiAssistantWarning,
+.aiAssistantError p {
+  margin: 0;
+  color: var(--muted-ash);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.aiAssistantNotice,
+.aiAssistantWarning,
+.aiAssistantError {
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-row);
+  background: var(--ash-white);
+}
+
+.aiAssistantWarning,
+.aiAssistantError {
+  border-color: var(--status-danger);
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+.aiAssistantError {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+}
+
+.aiAssistantError p {
+  color: var(--status-danger);
+}
+
+.aiAssistantComparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+.aiAssistantActions {
+  justify-content: flex-start;
+}
+
+.aiAssistantAppliedActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.aiAssistantResult {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--hairline);
+}
+
+.aiAssistantTextBlock {
+  min-width: 0;
+  padding: var(--space-12);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-row);
+  background: var(--ash-white);
+}
+
+.aiAssistantTextBlock h4 {
+  margin: 0 0 var(--space-8);
+  color: var(--charred-ash);
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+}
+
+/* Nội dung dài cuộn theo panel chính, tránh tạo vùng cuộn lồng trong từng kết quả. */
+.aiAssistantTextBlock p,
+.aiAssistantTextBlock ul {
+  margin: 0;
+  color: var(--charred-ash);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.aiAssistantTextBlock ul {
+  display: grid;
+  gap: var(--space-4);
+  padding-left: var(--space-20);
+  white-space: normal;
+}
+
+.aiAssistantStatus {
+  overflow-wrap: anywhere;
+}
+
+/* Chia sẻ kiểu hiển thị và trạng thái được chọn giữa template và nguồn khởi tạo. */
+.templateOption,
+.startingPointOption {
   display: grid;
   gap: var(--space-8);
   min-width: 0;
@@ -366,44 +1345,147 @@
   cursor: pointer;
 }
 
-.templateOption[aria-pressed="true"] {
+.previewPanel .templateOption {
+  gap: var(--space-4);
+  min-height: var(--control-height);
+  padding: var(--space-8) var(--space-12);
+}
+
+.templateOption[aria-pressed="true"],
+.startingPointOption[aria-pressed="true"] {
   border-color: var(--ember-core);
   background: var(--soft-ember);
   color: var(--charred-ash);
 }
 
-.templateOptionTopline {
+.templateOptionTopline,
+.startingPointOptionTopline {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-8);
 }
 
-.templateOptionName {
+.templateOptionName,
+.startingPointOptionName {
   font-size: var(--font-size-body);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.templateOptionMark {
+.templateOptionMark,
+.startingPointOptionMark {
   flex: 0 0 auto;
   color: var(--ember-core);
   font-size: var(--font-size-caption);
   font-weight: 500;
 }
 
-.templateOptionDetail {
+.templateOptionDetail,
+.startingPointOptionDetail {
   color: var(--muted-ash);
   font-size: var(--font-size-caption);
   line-height: 1.5;
 }
 
+.startingPointOption:focus-visible {
+  outline: 2px solid var(--charred-ash);
+  outline-offset: 3px;
+}
+
 .previewStage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  min-height: 0;
   min-width: 0;
-  padding: var(--space-20);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: var(--space-12);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-container);
   background: var(--surface);
+}
+
+.previewToolbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-8);
+}
+
+.zoomModeGroup,
+.zoomControlGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.zoomModeButton,
+.zoomAdjustButton {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.zoomModeButton[aria-pressed="true"] {
+  border-color: var(--ember-core);
+  background: var(--soft-ember);
+}
+
+.zoomModeButton:not(:disabled):hover,
+.zoomAdjustButton:not(:disabled):hover {
+  opacity: 0.85;
+}
+
+.zoomAdjustButton {
+  width: var(--control-height);
+  padding: 0;
+  font-size: var(--font-size-card-title);
+}
+
+.zoomAdjustButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.zoomReadout {
+  min-width: 44px;
+  color: var(--muted-ash);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.previewPageFrame {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0 auto;
+}
+
+/* Giữ box ngoài theo kích thước đã scale, còn trang A4 bên trong giữ nguyên đơn vị mm. */
+.previewScaledPage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 210mm;
+  transform-origin: top left;
 }
 
 @media (max-width: 1160px) {
@@ -415,14 +1497,93 @@
     padding: var(--space-20);
   }
 
+  .previewPanel {
+    padding: var(--space-16);
+  }
+
   .previewStage {
     padding: var(--space-12);
   }
 }
 
 @media (max-width: 900px) {
+  .workspace {
+    display: block;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  /* Ở màn hình hẹp, xếp trạng thái dưới tiêu đề để tránh ép hai cột nội dung. */
+  .workspaceHeader {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-8);
+  }
+
+  .aiAssistantComparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspaceStatus {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+  }
+
+  .draftNotice {
+    text-align: left;
+  }
+
   .workspaceGrid {
     grid-template-columns: minmax(0, 1fr);
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .panel {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .editorPanel,
+  .previewPanel {
+    overflow: visible;
+  }
+
+  .previewStage {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: visible;
+    scrollbar-gutter: auto;
+  }
+
+  .printPreviewPanel {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .printPreviewHeader {
+    margin-bottom: var(--space-12);
+  }
+
+  .printPreviewToolbar {
+    margin-bottom: var(--space-12);
+  }
+
+  .printPreviewStage {
+    display: block;
+    height: auto;
+    min-height: 60vh;
+    overflow: visible;
+    scrollbar-gutter: auto;
   }
 }
 
@@ -431,16 +1592,8 @@
     padding: 0 var(--space-16) var(--space-32);
   }
 
-  .pageIntro {
-    margin-top: var(--space-24);
-  }
-
   .pageTitle {
     font-size: var(--font-size-page-title);
-  }
-
-  .draftNotice {
-    margin-bottom: var(--space-16);
   }
 
   .mobileSwitcher {
@@ -475,6 +1628,19 @@
 
   .workspaceGrid {
     display: block;
+  }
+
+  .workspaceStatus {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .printPreviewHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .printPreviewToolbarEnd {
+    justify-content: flex-start;
   }
 
   .panel {
@@ -512,7 +1678,3335 @@
   .textInput,
   .textArea,
   .addButton,
-  .removeButton {
+  .removeButton,
+  .zoomModeButton,
+  .zoomAdjustButton,
+  .aiAssistantThinkingIndicator {
     transition: none;
+    animation: none;
   }
+}
+
+/* Workspace compact dùng cùng token HireUS, giữ nguyên toàn bộ luật in A4 ở trên. */
+@media screen {
+  /* App shell chừa cột điều hướng trái và cho workspace chiếm phần ngang còn lại. */
+  .workspace {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+    background: var(--surface);
+  }
+
+  .navigationReserve {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: var(--space-32);
+    min-width: 0;
+    min-height: 0;
+    padding: var(--space-24) var(--space-16);
+    border-right: 1px solid var(--hairline);
+    background: var(--surface);
+  }
+
+  .sidebarBrand {
+    display: flex;
+    min-height: var(--control-height);
+    align-items: center;
+    padding: 0 var(--space-8);
+    color: var(--charred-ash);
+    font-size: var(--font-size-detail-title);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  .sidebarNavigation {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .sidebarSectionLabel {
+    margin: 0;
+    padding: 0 var(--space-8);
+    color: var(--muted-ash);
+    font-size: var(--font-size-section-label);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .sidebarList {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sidebarNavItem {
+    display: flex;
+    min-width: 0;
+    min-height: var(--control-height);
+    align-items: center;
+    gap: var(--space-12);
+    padding: 0 var(--space-12);
+    border-radius: var(--radius-row);
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .sidebarNavItem[aria-current="page"] {
+    background: var(--soft-ember);
+    color: var(--ember-core);
+    font-weight: 600;
+  }
+
+  .sidebarNavItemMuted {
+    cursor: default;
+  }
+
+  .sidebarIcon {
+    width: var(--space-20);
+    height: var(--space-20);
+    flex: 0 0 auto;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.75;
+  }
+
+  .sidebarItemLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sidebarSectionNavigation {
+    display: grid;
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+    padding-top: var(--space-16);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .sidebarSectionList {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sidebarSectionList a {
+    display: block;
+    overflow: hidden;
+    padding: var(--space-8);
+    border-radius: var(--radius-row);
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebarSectionList a:hover {
+    background: var(--ash-white);
+    color: var(--charred-ash);
+  }
+
+  .sidebarSectionList a:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 2px;
+  }
+
+  .workspaceContent {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Dashboard chiếm vùng nội dung còn lại; danh sách tự cuộn mà không làm tràn sidebar. */
+  .dashboardMain {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    /* Chỉ dùng token đã khai báo để padding không bị trình duyệt loại bỏ. */
+    padding: clamp(var(--space-24), 3vw, var(--space-40));
+    background: var(--surface);
+  }
+
+  .dashboardHeading,
+  .dashboardListHeading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-16);
+  }
+
+  .dashboardHeading {
+    margin-bottom: var(--space-32);
+  }
+
+  .dashboardHeading h2 {
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-detail-title);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+
+  .dashboardDescription {
+    margin: 0;
+    padding-top: var(--space-8);
+    color: var(--muted-ash);
+    font-size: var(--font-size-body);
+    line-height: 1.5;
+  }
+
+  .dashboardHeaderActions,
+  .workspaceHeaderActions {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-12);
+    margin-left: auto;
+  }
+
+  .dashboardStorageLabel {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    gap: var(--space-8);
+    padding: 0 var(--space-12);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-pill);
+    background: var(--ash-white);
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    white-space: nowrap;
+  }
+
+  .dashboardStorageDot {
+    width: var(--space-8);
+    height: var(--space-8);
+    flex: 0 0 auto;
+    border-radius: var(--radius-pill);
+    background: var(--muted-ash);
+  }
+
+  .dashboardStorageDotActive {
+    background: var(--ember-core);
+  }
+
+  /* Details cung cấp thao tác Developer truy cập được mà không chiếm hàng riêng trên Dashboard. */
+  .dashboardDeveloperMenu {
+    position: relative;
+    flex: 0 0 auto;
+  }
+
+  .dashboardDeveloperMenuSummary {
+    display: inline-flex;
+    min-height: var(--control-height);
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    padding: 0 var(--space-16);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--ash-white);
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .dashboardDeveloperMenuSummary::-webkit-details-marker {
+    display: none;
+  }
+
+  .dashboardDeveloperMenuSummary svg {
+    width: var(--space-16);
+    height: var(--space-16);
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.75;
+  }
+
+  .dashboardDeveloperMenuSummary:hover,
+  .dashboardDeveloperMenu[open] .dashboardDeveloperMenuSummary {
+    background: var(--surface);
+    color: var(--charred-ash);
+  }
+
+  .dashboardDeveloperPopover {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + var(--space-8));
+    right: 0;
+    display: grid;
+    width: min(320px, calc(100vw - var(--space-32)));
+    gap: var(--space-12);
+    padding: var(--space-16);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-row);
+    background: var(--ash-white);
+  }
+
+  .dashboardDeveloperTitle,
+  .dashboardDeveloperDescription {
+    margin: 0;
+  }
+
+  .dashboardDeveloperTitle {
+    color: var(--charred-ash);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+  }
+
+  .dashboardDeveloperDescription {
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.45;
+  }
+
+  /* Nêu rõ phạm vi persistence Development ngay trong menu, độc lập với trạng thái CV. */
+  .dashboardDeveloperStatus {
+    margin: 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+  }
+
+  /* Select fixture dùng cùng độ cao, viền và focus ring với control của Developer Menu. */
+  .dashboardDeveloperSetting {
+    display: grid;
+    gap: var(--space-4);
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+  }
+
+  .dashboardDeveloperSelect {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--control-height);
+    padding: 0 var(--space-12);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--ash-white);
+    color: var(--charred-ash);
+    font: inherit;
+  }
+
+  .dashboardDeveloperAction,
+  .dashboardDeveloperDanger {
+    display: inline-flex;
+    min-height: var(--control-height);
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0 var(--space-12);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--ash-white);
+    color: var(--charred-ash);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .dashboardDeveloperAction:hover {
+    background: var(--surface);
+  }
+
+  .dashboardDeveloperDanger {
+    border-color: var(--status-danger-bg);
+    color: var(--status-danger);
+  }
+
+  .dashboardDeveloperDanger:hover {
+    background: var(--status-danger-bg);
+  }
+
+  .dashboardDeveloperMenuSummary:focus-visible,
+  .dashboardDeveloperSelect:focus-visible,
+  .dashboardDeveloperAction:focus-visible,
+  .dashboardDeveloperDanger:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 3px;
+  }
+
+  .dashboardCreateButton,
+  .dashboardPrimaryButton,
+  .dashboardSecondaryButton,
+  .dashboardStorageButton,
+  .workspaceHeaderButton {
+    display: inline-flex;
+    min-height: var(--control-height);
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-16);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    color: var(--charred-ash);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .dashboardCreateButton,
+  .dashboardPrimaryButton {
+    border-color: var(--ember-core);
+    background: var(--ember-core);
+    color: var(--ash-white);
+  }
+
+  .dashboardSecondaryButton,
+  .dashboardStorageButton,
+  .workspaceHeaderButton {
+    background: var(--ash-white);
+  }
+
+  .workspaceHeaderButton {
+    flex: 0 0 auto;
+    min-height: calc(var(--control-height) - 4px);
+    padding: 0 var(--space-12);
+  }
+
+  .dashboardCreateButton:hover,
+  .dashboardPrimaryButton:hover,
+  .dashboardSecondaryButton:hover,
+  .dashboardStorageButton:hover,
+  .workspaceHeaderButton:hover {
+    opacity: 0.86;
+  }
+
+  .dashboardCreateButton:focus-visible,
+  .dashboardPrimaryButton:focus-visible,
+  .dashboardSecondaryButton:focus-visible,
+  .dashboardStorageButton:focus-visible,
+  .workspaceHeaderButton:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 3px;
+  }
+
+  .workspaceHeaderButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .dashboardState {
+    display: grid;
+    min-height: 220px;
+    justify-items: center;
+    align-content: center;
+    gap: var(--space-12);
+    padding: var(--space-24);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    background: var(--ash-white);
+    color: var(--muted-ash);
+    text-align: center;
+  }
+
+  .dashboardState h3 {
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-detail-title);
+    font-weight: 600;
+  }
+
+  .dashboardState p {
+    max-width: 560px;
+    margin: 0;
+    font-size: var(--font-size-body);
+    line-height: 1.55;
+  }
+
+  /* Empty State vừa đủ nổi bật, giữ một CTA duy nhất và không kéo dài toàn màn hình. */
+  .dashboardEmptyState {
+    width: min(100%, 920px);
+    min-height: clamp(220px, 32vh, 280px);
+    margin: var(--space-16) auto 0;
+    padding: var(--space-32) var(--space-24);
+    border-style: dashed;
+  }
+
+  .dashboardEmptyIcon {
+    display: grid;
+    width: var(--space-56);
+    height: var(--space-56);
+    place-items: center;
+    border-radius: var(--radius-row);
+    background: var(--surface);
+    color: var(--ember-core);
+  }
+
+  .dashboardEmptyIcon svg {
+    width: var(--space-32);
+    height: var(--space-32);
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+  }
+
+  .dashboardEmptyState h3 {
+    font-size: var(--font-size-page-title);
+    line-height: 1.25;
+  }
+
+  .dashboardEmptyState p {
+    max-width: 480px;
+  }
+
+  .dashboardSpinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--hairline);
+    border-top-color: var(--ember-core);
+    border-radius: 50%;
+    animation: cvDashboardSpin 800ms linear infinite;
+  }
+
+  .dashboardActionError,
+  .workspaceAlert {
+    margin: 0 0 var(--space-16);
+    padding: var(--space-12) var(--space-16);
+    border: 1px solid var(--status-danger);
+    border-radius: var(--radius-row);
+    background: var(--status-danger-bg);
+    color: var(--status-danger);
+    font-size: var(--font-size-caption);
+    line-height: 1.45;
+  }
+
+  .workspaceAlert {
+    flex: 0 0 auto;
+    margin: var(--space-8) var(--space-24) 0;
+  }
+
+  .dashboardListHeading {
+    margin: 0 0 var(--space-16);
+  }
+
+  .dashboardListHeading p {
+    margin: 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+  }
+
+  .dashboardTextButton {
+    min-height: var(--control-height);
+    padding: 0 var(--space-8);
+    border: 0;
+    background: transparent;
+    color: var(--muted-ash);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .dashboardTextButton:hover {
+    color: var(--charred-ash);
+  }
+
+  .dashboardTextButton:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 2px;
+  }
+
+  .dashboardGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: var(--space-20);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dashboardCard {
+    width: 100%;
+    max-width: 360px;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    background: var(--ash-white);
+    transition: border-color 150ms ease, transform 150ms ease;
+  }
+
+  .dashboardCard:hover {
+    transform: translateY(-2px);
+    border-color: var(--border);
+  }
+
+  .dashboardCardLink {
+    display: block;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .dashboardCardLink:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: -3px;
+  }
+
+  .dashboardThumbnail {
+    position: relative;
+    height: 232px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--hairline);
+    background: var(--surface);
+  }
+
+  /* Thumbnail tái sử dụng template A4 ở tỷ lệ cố định, không gọi engine phân trang. */
+  .dashboardThumbnailDocument {
+    position: absolute;
+    top: var(--space-12);
+    left: 50%;
+    width: 794px;
+    min-height: 1123px;
+    overflow: hidden;
+    transform: translateX(-50%) scale(0.19);
+    transform-origin: top center;
+    box-shadow: 0 8px 22px rgb(43 18 16 / 10%);
+    pointer-events: none;
+  }
+
+  .dashboardThumbnailDocument :global(article) {
+    width: 794px;
+    max-width: none;
+    min-height: 1123px;
+    margin: 0;
+  }
+
+  .dashboardCardDetails {
+    display: grid;
+    gap: var(--space-8);
+    padding: var(--space-16);
+  }
+
+  .dashboardCardTitleRow {
+    display: grid;
+    min-width: 0;
+  }
+
+  .dashboardCardTitleRow h3 {
+    overflow: hidden;
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-card-title);
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-height: 2.7em;
+  }
+
+  .dashboardCardDetails p,
+  .dashboardCardDetails time {
+    margin: 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+  }
+
+  .dashboardCardFooter {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    margin-top: var(--space-4);
+    padding-top: var(--space-12);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .dashboardCardFooter time {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dashboardCardEdit {
+    flex: 0 0 auto;
+    color: var(--ember-core);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* Hai khu vực CV và Achievement Library nằm cùng cấp bên trong Dashboard hiện có. */
+  .dashboardTabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-24);
+    margin: calc(0px - var(--space-16)) 0 var(--space-24);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .dashboardTab {
+    min-height: var(--control-height);
+    padding: 0 0 var(--space-8);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--muted-ash);
+    font: inherit;
+    font-size: var(--font-size-body);
+    cursor: pointer;
+  }
+
+  .dashboardTab[aria-current="page"] {
+    border-bottom-color: var(--blazing-ember);
+    color: var(--ember-core);
+    font-weight: 500;
+  }
+
+  .dashboardTab:focus-visible,
+  .achievementDetailsButton:focus-visible,
+  .achievementDeleteButton:focus-visible,
+  .achievementDialogClose:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 3px;
+  }
+
+  /* Khối thư viện giữ cùng nhịp khoảng cách của Dashboard và co giãn theo viewport. */
+  .achievementLibrary {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-16);
+  }
+
+  .achievementLibraryHeading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-16);
+  }
+
+  .achievementLibraryHeading h3 {
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-card-title);
+    font-weight: 600;
+  }
+
+  .achievementLibraryHeading p {
+    margin: var(--space-4) 0 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.45;
+  }
+
+  .achievementEmptyState {
+    min-height: 220px;
+  }
+
+  .achievementList {
+    display: grid;
+    gap: var(--space-12);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .achievementRow {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+    padding: var(--space-12) var(--space-16);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-row);
+    background: var(--ash-white);
+  }
+
+  .achievementDetailsButton {
+    display: grid;
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: var(--space-4);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--charred-ash);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .achievementDetailsButton strong {
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .achievementDetailsButton span {
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .achievementActions,
+  .achievementDialogActions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-8);
+  }
+
+  .achievementDeleteButton {
+    min-height: var(--control-height);
+    padding: 0 var(--space-12);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ember-core);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    cursor: pointer;
+  }
+
+  .achievementDeleteButton:hover {
+    background: var(--soft-ember);
+  }
+
+  .achievementDeleteButton:disabled,
+  .achievementDetailsButton:disabled,
+  .dashboardCreateButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  /* Dialog tạo/sửa/xem chi tiết giữ form gọn, có focus ring và cuộn riêng khi màn thấp. */
+  .achievementDialogBackdrop {
+    position: fixed;
+    z-index: 20;
+    inset: 0;
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    overflow: auto;
+    padding: var(--space-24);
+    background: color-mix(in srgb, var(--charred-ash) 36%, transparent);
+  }
+
+  .achievementDialog {
+    display: grid;
+    width: min(100%, 620px);
+    max-height: calc(100dvh - (var(--space-24) * 2));
+    gap: var(--space-16);
+    overflow: auto;
+    padding: var(--space-24);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    background: var(--ash-white);
+    color: var(--charred-ash);
+  }
+
+  /* Dialog nhập GitHub giữ phần thao tác ở cuối và cuộn riêng nội dung nguồn/draft. */
+  .githubImportDialog {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: min(100%, 920px);
+    gap: var(--space-12);
+    overflow: hidden;
+    padding: var(--space-20);
+  }
+
+  .githubImportHeader,
+  .githubImportActions,
+  .githubImportLookupRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+  }
+
+  .githubImportHeader h3 {
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-card-title);
+    font-weight: 600;
+  }
+
+  .githubImportHeader p,
+  .githubImportSectionHeading p,
+  .githubImportReadme p,
+  .githubImportError p,
+  .githubImportStatus,
+  .githubImportReadmeWarning,
+  .githubImportContributionNotice {
+    margin: var(--space-4) 0 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.5;
+  }
+
+  .githubImportBody {
+    display: grid;
+    min-height: 0;
+    gap: var(--space-12);
+    overflow: auto;
+    padding: var(--space-4) var(--space-4) var(--space-8);
+    overscroll-behavior: contain;
+  }
+
+  .githubImportDeveloperControls,
+  .githubImportSource,
+  .githubImportDraft,
+  .githubImportError {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-8);
+    padding: var(--space-12);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-row);
+    background: var(--surface);
+  }
+
+  .githubImportLookupRow {
+    align-items: end;
+  }
+
+  .githubImportLookupRow > button {
+    flex: 0 0 auto;
+  }
+
+  .githubImportField {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-4);
+    color: var(--charred-ash);
+    font-size: var(--font-size-caption);
+    font-weight: 500;
+  }
+
+  .githubImportFieldError {
+    color: var(--status-danger);
+    font-size: var(--font-size-caption);
+    font-weight: 400;
+  }
+
+  .githubImportSections {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-12);
+  }
+
+  .githubImportSectionHeading h4,
+  .githubImportReadme h5 {
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+  }
+
+  .githubImportMetadata {
+    display: grid;
+    gap: var(--space-8);
+    margin: 0;
+  }
+
+  .githubImportMetadata > div {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-4);
+  }
+
+  .githubImportMetadata dt {
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+  }
+
+  .githubImportMetadata dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-caption);
+    overflow-wrap: anywhere;
+  }
+
+  .githubImportMetadata a {
+    color: var(--ember-core);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .githubImportReadme {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-4);
+  }
+
+  /* Giữ bộ chọn chế độ, liên kết nguồn và phần README rõ ràng trong vùng cuộn riêng. */
+  .githubImportReadmeToolbar {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+  }
+
+  .githubImportReadmeToolbar h5 {
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+  }
+
+  .githubImportReadmeModes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  .githubImportReadmeMode {
+    min-height: var(--control-height);
+    padding: 0 var(--space-8);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--ash-white);
+    color: var(--muted-ash);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    cursor: pointer;
+  }
+
+  .githubImportReadmeMode:hover {
+    background: var(--surface);
+  }
+
+  .githubImportReadmeMode[aria-pressed="true"] {
+    border-color: var(--ember-core);
+    background: var(--soft-ember);
+    color: var(--charred-ash);
+  }
+
+  .githubImportReadmeLink {
+    width: fit-content;
+    color: var(--ember-core);
+    font-size: var(--font-size-caption);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    overflow-wrap: anywhere;
+  }
+
+  .githubImportReadmeViewport {
+    min-width: 0;
+    max-height: min(28dvh, calc(var(--space-120) + var(--space-96)));
+    min-height: var(--space-40);
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin: 0;
+    padding: var(--space-8);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-control);
+    background: var(--ash-white);
+    color: var(--charred-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.45;
+    overscroll-behavior: contain;
+  }
+
+  .githubImportMarkdown {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-8);
+    overflow-wrap: anywhere;
+  }
+
+  .githubImportMarkdown p,
+  .githubImportMarkdown blockquote,
+  .githubImportMarkdown ul,
+  .githubImportMarkdown ol,
+  .githubImportMarkdown h5,
+  .githubImportMarkdown h6,
+  .githubImportMarkdown pre {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .githubImportMarkdown h5,
+  .githubImportMarkdown h6 {
+    color: var(--charred-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.4;
+  }
+
+  .githubImportMarkdown ul,
+  .githubImportMarkdown ol {
+    display: grid;
+    gap: var(--space-4);
+    padding-inline-start: var(--space-24);
+  }
+
+  .githubImportMarkdown li,
+  .githubImportMarkdown a {
+    overflow-wrap: anywhere;
+  }
+
+  .githubImportMarkdown a {
+    color: var(--ember-core);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .githubImportMarkdown blockquote {
+    padding-inline-start: var(--space-12);
+    border-inline-start: 2px solid var(--border);
+    color: var(--muted-ash);
+  }
+
+  .githubImportInlineCode,
+  .githubImportCodeBlock {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+
+  .githubImportInlineCode {
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    overflow-wrap: anywhere;
+  }
+
+  .githubImportCodeBlock,
+  .githubImportReadmeRaw {
+    min-width: 0;
+    padding: var(--space-8);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .githubImportReadmeEmpty {
+    margin: 0;
+    color: var(--muted-ash);
+  }
+
+  .githubImportReadmeRaw {
+    margin: 0;
+    font: inherit;
+    line-height: 1.45;
+  }
+
+  .githubImportReadmeWarning,
+  .githubImportContributionNotice {
+    padding: var(--space-8);
+    border-radius: var(--radius-control);
+    background: var(--ash-white);
+  }
+
+  .githubImportDraft {
+    align-content: start;
+    background: var(--ash-white);
+  }
+
+  .githubImportDraft .textArea {
+    min-height: calc(var(--control-height) * 2);
+  }
+
+  .githubImportCheckbox {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-8);
+    color: var(--charred-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.45;
+    cursor: pointer;
+  }
+
+  .githubImportCheckbox input {
+    width: var(--space-16);
+    height: var(--space-16);
+    flex: 0 0 auto;
+    margin: 1px 0 0;
+    accent-color: var(--ember-core);
+  }
+
+  .githubImportMockBadge {
+    width: fit-content;
+    margin: 0;
+    padding: var(--space-4) var(--space-8);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--soft-ember);
+    color: var(--charred-ash);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+  }
+
+  .githubImportError {
+    border-color: var(--status-danger);
+    background: var(--status-danger-bg);
+  }
+
+  .githubImportError p:first-child {
+    margin-top: 0;
+    color: var(--status-danger);
+  }
+
+  .githubImportActions {
+    justify-content: flex-end;
+    padding-top: var(--space-8);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .githubImportDialog :global(input:focus-visible),
+  .githubImportDialog :global(textarea:focus-visible),
+  .githubImportDialog :global(select:focus-visible),
+  .githubImportDialog :global(button:focus-visible),
+  .githubImportDialog :global(a:focus-visible) {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 3px;
+  }
+
+  .githubImportDialog :global(button:disabled) {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .achievementDialog form {
+    display: grid;
+    gap: var(--space-16);
+  }
+
+  .achievementDialogHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+  }
+
+  .achievementDialogHeading h3,
+  .achievementDetailTitle {
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-card-title);
+    font-weight: 600;
+  }
+
+  .achievementDialogClose {
+    display: grid;
+    width: var(--control-height);
+    height: var(--control-height);
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--ash-white);
+    color: var(--muted-ash);
+    font: inherit;
+    font-size: var(--font-size-body);
+    cursor: pointer;
+  }
+
+  .achievementFormField {
+    display: grid;
+    gap: var(--space-8);
+    color: var(--charred-ash);
+    font-size: var(--font-size-caption);
+    font-weight: 500;
+  }
+
+  .achievementTextarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 112px;
+    resize: vertical;
+    padding: var(--space-12);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--ash-white);
+    color: var(--charred-ash);
+    font: inherit;
+    font-size: var(--font-size-body);
+    line-height: 1.5;
+  }
+
+  .achievementDetailTitle {
+    font-size: var(--font-size-page-title);
+    overflow-wrap: anywhere;
+  }
+
+  .achievementDetailDescription {
+    min-height: var(--space-24);
+    margin: 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-body);
+    line-height: 1.55;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .achievementDialogActions {
+    padding-top: var(--space-8);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .achievementDialog :global(input:focus-visible),
+  .achievementTextarea:focus-visible,
+  .achievementDialogClose:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 3px;
+  }
+
+  /* Picker hiển thị danh sách và bản xem trước song song để người dùng xác nhận trước khi thêm. */
+  .achievementPickerDialog {
+    width: min(100%, 840px);
+  }
+
+  .achievementPickerDescription {
+    margin: var(--space-4) 0 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.45;
+  }
+
+  .achievementPickerGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: var(--space-16);
+    min-height: 0;
+  }
+
+  .achievementPickerLabel {
+    margin: 0 0 var(--space-8);
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    font-weight: 500;
+  }
+
+  .achievementPickerList {
+    display: grid;
+    max-height: min(38dvh, 320px);
+    gap: var(--space-8);
+    overflow: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .achievementPickerOption {
+    display: grid;
+    width: 100%;
+    gap: var(--space-4);
+    padding: var(--space-12);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-row);
+    background: var(--ash-white);
+    color: var(--charred-ash);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .achievementPickerOption[aria-pressed="true"] {
+    border-color: var(--ember-core);
+    background: var(--soft-ember);
+  }
+
+  .achievementPickerOption strong {
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .achievementPickerOption span {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .achievementPickerOption:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 2px;
+  }
+
+  .achievementPickerPreview,
+  .achievementPickerState {
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-16);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-row);
+    background: var(--surface);
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .achievementPickerPreview h4 {
+    margin: 0 0 var(--space-8);
+    color: var(--charred-ash);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+  }
+
+  .achievementPickerPreview p + p {
+    margin-top: var(--space-8);
+  }
+
+  .achievementPickerState p {
+    margin: 0 0 var(--space-12);
+  }
+
+  .workspaceLoadState {
+    display: flex;
+    grid-column: 1 / -1;
+    min-height: 280px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-12);
+    padding: var(--space-24);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    background: var(--ash-white);
+    text-align: center;
+  }
+
+  .workspaceLoadState h2,
+  .workspaceLoadState p {
+    margin: 0;
+  }
+
+  .workspaceLoadState h2 {
+    color: var(--charred-ash);
+    font-size: var(--font-size-detail-title);
+    font-weight: 600;
+  }
+
+  .workspaceLoadState p {
+    max-width: 560px;
+    color: var(--muted-ash);
+    font-size: var(--font-size-body);
+    line-height: 1.55;
+  }
+
+  @keyframes cvDashboardSpin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Header luôn tách khỏi các panel và dùng cùng lề ngang với workspace bên dưới. */
+  .applicationHeader {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: 0 0 auto;
+    min-width: 0;
+    width: 100%;
+    min-height: calc(var(--control-height) + var(--space-16));
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+    margin: 0;
+    padding: var(--space-8) var(--space-24);
+    border-bottom: 1px solid var(--hairline);
+    background: var(--ash-white);
+  }
+
+  /* Cột trái gom link quay lại và tên CV, cho phép riêng tên co bằng ellipsis. */
+  .workspaceHeaderIdentity {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: var(--space-4);
+  }
+
+  .workspaceDashboardLink {
+    display: inline-flex;
+    width: fit-content;
+    min-height: var(--space-24);
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  /* Link quay lại có phản hồi nhẹ để không cạnh tranh với nút Lưu CV. */
+  .workspaceDashboardLink:hover {
+    color: var(--charred-ash);
+  }
+
+  .workspaceDashboardLink:focus-visible {
+    border-radius: var(--radius-control);
+    outline: var(--focus-ring-width) solid var(--charred-ash);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .workspaceName {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Cột phải giữ trạng thái, persistence và thao tác theo cùng một nhịp ngang. */
+  .workspaceHeaderActions {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    gap: var(--space-12);
+    margin-left: auto;
+  }
+
+  .workspaceStatus {
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: var(--space-8);
+    margin-left: 0;
+  }
+
+  .draftStatus {
+    gap: var(--space-8);
+    padding: var(--space-4) var(--space-8);
+    white-space: nowrap;
+  }
+
+  .statusDot {
+    flex: 0 0 auto;
+  }
+
+  .sessionOnly {
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    white-space: nowrap;
+  }
+
+  /* Nút lưu là primary action; các thao tác điều hướng và thông tin vẫn ở mức phụ. */
+  .workspaceSaveButton {
+    border-color: var(--ember-core);
+    background: var(--ember-core);
+    color: var(--ash-white);
+    font-weight: 600;
+  }
+
+  /* Giữ màu chính nhưng giảm độ nổi khi thao tác lưu chưa khả dụng. */
+  .workspaceSaveButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  .draftInfo {
+    position: relative;
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+  }
+
+  .draftInfo summary {
+    display: grid;
+    width: calc(var(--control-height) - var(--space-4));
+    height: calc(var(--control-height) - var(--space-4));
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--ash-white);
+    color: var(--muted-ash);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .draftInfo summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Nút thông tin chỉ đổi nền trung tính khi hover, không dùng thêm màu nhấn. */
+  .draftInfo summary:hover {
+    background: var(--surface);
+  }
+
+  .draftInfo summary:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 2px;
+  }
+
+  .draftInfo p {
+    position: absolute;
+    top: calc(100% + var(--space-8));
+    right: 0;
+    z-index: 5;
+    width: min(320px, calc(100vw - var(--space-24)));
+    margin: 0;
+    padding: var(--space-12);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-row);
+    background: var(--ash-white);
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.5;
+  }
+
+  .srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .mobileSwitcher {
+    display: none;
+  }
+
+  /* Khe divider 16px tạo khoảng tách panel; phần đệm trên tách chúng khỏi header. */
+  .workspaceGrid {
+    display: grid;
+    grid-template-columns:
+      minmax(360px, var(--editor-ratio, 43fr))
+      var(--space-16)
+      minmax(480px, var(--preview-ratio, 57fr));
+    flex: 1 1 0;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    gap: 0;
+    margin: 0;
+    overflow: hidden;
+    padding: var(--space-16) var(--space-24) var(--space-20);
+    background: var(--surface);
+  }
+
+  .workspaceGrid[data-view-mode="print-preview"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    background: var(--ash-white);
+  }
+
+  .editorPanel {
+    grid-column: 1;
+    grid-row: 1;
+    overflow: hidden;
+    border-right: 1px solid var(--hairline);
+  }
+
+  .editorToolbar {
+    display: flex;
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: calc(var(--control-height) + var(--space-8));
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding: var(--space-4) var(--space-16);
+    border-bottom: 1px solid var(--hairline);
+    background: var(--ash-white);
+  }
+
+  .panelTitle {
+    min-width: 0;
+    margin: 0;
+    font-size: var(--font-size-card-title);
+    letter-spacing: 0;
+    line-height: 1.35;
+  }
+
+  /* Giữ nhãn khởi tạo luôn thấy được và chỉ chú thích rõ nguồn dữ liệu khi dùng CV mẫu. */
+  .startingPointControl {
+    display: grid;
+    flex: 0 1 220px;
+    min-width: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-8);
+    row-gap: var(--space-4);
+  }
+
+  .startingPointLabel {
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.35;
+  }
+
+  .startingPointHint {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .compactSelect {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-height);
+    padding: 0 var(--space-12);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--ash-white);
+    color: var(--charred-ash);
+    font: inherit;
+    font-size: var(--font-size-caption);
+  }
+
+  .compactSelect:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 2px;
+  }
+
+  .editorFormScroll {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    padding: 0 var(--space-16);
+  }
+
+  .editorForm {
+    display: block;
+  }
+
+  .formSection,
+  .formSection + .formSection {
+    padding: var(--space-12) 0;
+  }
+
+  .formSection:last-child {
+    padding-bottom: var(--space-16);
+  }
+
+  .sectionTitle {
+    font-size: var(--font-size-body);
+  }
+
+  .formGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-12);
+    margin-top: var(--space-12);
+  }
+
+  .editorForm .formField {
+    display: grid;
+    grid-template-columns: minmax(128px, 0.36fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-16);
+    row-gap: var(--space-4);
+  }
+
+  .editorForm .formField .fieldLabel {
+    margin: 0;
+    font-size: var(--font-size-caption);
+  }
+
+  .editorForm .formField .fieldControl {
+    grid-column: 2;
+  }
+
+  .editorForm .formField .fieldError {
+    padding: var(--space-4) var(--space-8);
+  }
+
+  .formFieldVertical {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-4);
+  }
+
+  .formFieldVertical .fieldLabel {
+    margin-bottom: 0;
+    font-size: var(--font-size-caption);
+  }
+
+  .collectionHeading {
+    align-items: center;
+    gap: var(--space-8);
+  }
+
+  .sectionDescription {
+    font-size: var(--font-size-caption);
+  }
+
+  .collectionList {
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+  }
+
+  .collectionItem {
+    padding: var(--space-8) 0;
+    border: 0;
+    border-bottom: 1px solid var(--hairline);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .collectionItem:last-child {
+    border-bottom: 0;
+  }
+
+  .collectionItemHeading {
+    margin-bottom: var(--space-4);
+  }
+
+  .collectionItemTitle {
+    font-size: var(--font-size-caption);
+  }
+
+  .collectionItem .formGrid {
+    margin-top: var(--space-8);
+  }
+
+  .addButton,
+  .removeButton {
+    min-height: var(--control-height);
+    padding: 0 var(--space-12);
+    font-size: var(--font-size-caption);
+  }
+
+  .previewPanel {
+    grid-column: 3;
+    grid-row: 1;
+    min-height: 0;
+    padding: var(--space-8) var(--space-12);
+    overflow: hidden;
+  }
+
+  .previewPanel .previewToolbar {
+    flex: 0 0 auto;
+    min-height: calc(var(--control-height) + var(--space-8));
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: var(--space-8);
+    margin: 0;
+    padding: 0 var(--space-12) var(--space-8) 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .templateSelector {
+    /* Giới hạn selector để cụm zoom và Print Preview luôn có khoảng thở. */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    flex: 0 1 260px;
+    max-width: 280px;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+    margin: 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    white-space: nowrap;
+  }
+
+  .templateSelector .compactSelect {
+    font-size: var(--font-size-caption);
+  }
+
+  .previewToolbar .zoomControlGroup {
+    /* Giữ các nút zoom thành cụm gọn với nhịp cách đều nhau. */
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: var(--space-8);
+  }
+
+  .zoomAdjustButton,
+  .fitWidthButton,
+  .printPreviewButton {
+    min-width: var(--control-height);
+    min-height: var(--control-height);
+    flex: 0 0 auto;
+    padding: 0 var(--space-8);
+    font-size: var(--font-size-caption);
+  }
+
+  .zoomAdjustButton {
+    width: var(--control-height);
+    padding: 0;
+  }
+
+  .zoomReadout {
+    min-width: var(--space-40);
+  }
+
+  .fitWidthButton {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--ash-white);
+    color: var(--charred-ash);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    cursor: pointer;
+  }
+
+  .fitWidthButton[aria-pressed="true"] {
+    border-color: var(--ember-core);
+    background: var(--soft-ember);
+  }
+
+  /* Dùng cùng feedback focus cho zoom, Fit Width và Print Preview. */
+  .zoomModeButton:focus-visible,
+  .fitWidthButton:focus-visible,
+  .zoomAdjustButton:focus-visible,
+  .printPreviewButton:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 2px;
+  }
+
+  .printPreviewButton {
+    min-width: var(--control-height);
+    padding: 0 var(--space-12);
+    white-space: nowrap;
+  }
+
+  .fitWidthButton:not(:disabled):hover {
+    opacity: 0.85;
+  }
+
+  .fitWidthButton:disabled,
+  .printPreviewButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  .previewStage {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    justify-content: center;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding: var(--space-16);
+    border: 0;
+    border-radius: 0;
+    background: var(--surface);
+  }
+
+  .workspaceDivider {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    place-items: center;
+    background: transparent;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .workspaceDivider::before {
+    width: 1px;
+    height: min(120px, 24%);
+    background: var(--hairline);
+    content: "";
+  }
+
+  .workspaceDivider:hover::before,
+  .workspaceDivider:focus-visible::before {
+    width: 2px;
+    background: var(--ember-core);
+  }
+
+  .workspaceDivider:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: -2px;
+  }
+
+  .aiAssistant {
+    display: grid;
+    flex: 0 0 auto;
+    gap: var(--space-8);
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-8) var(--space-16) var(--space-8);
+    border: 0;
+    border-top: 1px solid var(--hairline);
+    border-radius: 0;
+    background: var(--ash-white);
+  }
+
+  .aiAssistantHeading {
+    flex-wrap: nowrap;
+    gap: var(--space-8);
+  }
+
+  .aiAssistantIdentity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+  }
+
+  .aiAssistantTitle {
+    font-size: var(--font-size-body);
+  }
+
+  .aiAssistantConnection {
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+  }
+
+  .aiAssistantComposer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+  }
+
+  .aiAssistantPrompt {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-height);
+    padding: 0 var(--space-12);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--ash-white);
+    color: var(--charred-ash);
+    font: inherit;
+    font-size: var(--font-size-caption);
+  }
+
+  .aiAssistantPrompt:focus-visible,
+  .aiAssistantSend:focus-visible {
+    outline: 2px solid var(--charred-ash);
+    outline-offset: 2px;
+  }
+
+  .aiAssistantSend {
+    min-width: var(--control-height);
+    min-height: var(--control-height);
+    padding: 0 var(--space-12);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--charred-ash);
+    color: var(--ash-white);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .aiAssistantSend:hover {
+    opacity: 0.85;
+  }
+
+  .aiAssistantPromptFeedback {
+    margin: 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+    line-height: 1.4;
+  }
+
+  .aiAssistantDescription,
+  .aiAssistantNotice,
+  .aiAssistantStatus,
+  .aiAssistantWarning,
+  .aiAssistantError p {
+    font-size: var(--font-size-caption);
+  }
+
+  .printPreviewPanel {
+    min-width: 0;
+    min-height: 0;
+    padding: var(--space-8);
+    border: 0;
+    border-radius: 0;
+    background: var(--ash-white);
+  }
+
+  .printPreviewHeader {
+    align-items: center;
+    padding-bottom: var(--space-8);
+  }
+
+  .printPreviewHeader .panelStep,
+  .printPreviewHeader .pageDescription {
+    display: none;
+  }
+
+  .printPreviewHeader .panelTitle {
+    font-size: var(--font-size-body);
+  }
+
+  .printPreviewToolbar {
+    gap: var(--space-8);
+  }
+
+  .printPreviewToolbarEnd {
+    gap: var(--space-8);
+  }
+
+  .printPreviewStage {
+    border-radius: var(--radius-row);
+  }
+}
+
+/* Thu gọn nhãn thành icon rail để sidebar tiếp tục nhận diện mà không ép hai panel. */
+@media screen and (max-width: 1160px) {
+  .workspace {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .applicationHeader {
+    padding-right: var(--space-16);
+    padding-left: var(--space-16);
+  }
+
+  .workspaceGrid {
+    padding-right: var(--space-16);
+    padding-left: var(--space-16);
+  }
+
+  .navigationReserve {
+    align-items: center;
+    padding: var(--space-16) var(--space-8);
+  }
+
+  .sidebarBrand {
+    justify-content: center;
+    padding: 0;
+    font-size: var(--font-size-body);
+  }
+
+  .sidebarSectionLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sidebarItemLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sidebarSectionNavigation {
+    display: none;
+  }
+
+  .sidebarNavItem {
+    width: var(--control-height);
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+/* Tablet và điện thoại dùng switcher để tránh ép Editor và Preview vào cùng hàng. */
+@media screen and (max-width: 980px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .navigationReserve {
+    display: none;
+  }
+
+  .workspaceContent {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .applicationHeader {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-12) var(--space-16);
+  }
+
+  .workspaceHeaderIdentity {
+    width: 100%;
+  }
+
+  /* Thu dashboard về một cột trên màn nhỏ và giữ nút tạo CV luôn nhìn thấy. */
+  .dashboardMain {
+    overflow: visible;
+    padding: var(--space-24) var(--space-16);
+  }
+
+  .dashboardHeaderActions {
+    flex-wrap: wrap;
+  }
+
+  /* Cho phép hàng thành tựu và picker xếp dọc khi màn hình hẹp. */
+  .achievementRow,
+  .achievementLibraryHeading {
+    align-items: flex-start;
+  }
+
+  .achievementRow {
+    flex-wrap: wrap;
+  }
+
+  .achievementPickerGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .achievementPickerList {
+    max-height: 28dvh;
+  }
+
+  .workspaceHeaderActions {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-start;
+    gap: var(--space-8);
+    margin-left: 0;
+  }
+
+  .workspaceStatus {
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    margin-left: 0;
+  }
+
+  .sessionOnly {
+    display: inline;
+  }
+
+  .mobileSwitcher {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: var(--space-8) var(--space-12);
+    padding: var(--space-4);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-pill);
+    background: var(--ash-white);
+  }
+
+  .mobileSwitcherButton {
+    min-width: 0;
+    min-height: var(--control-height);
+    padding: 0 var(--space-8);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--muted-ash);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    cursor: pointer;
+  }
+
+  .mobileSwitcherButton[aria-pressed="true"] {
+    background: var(--soft-ember);
+    color: var(--ember-core);
+  }
+
+  .workspaceGrid,
+  .workspaceGrid[data-view-mode="print-preview"] {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: var(--space-12) var(--space-16) var(--space-16);
+  }
+
+  .workspacePanel {
+    display: none;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace[data-active-panel="editor"] .editorPanel,
+  .workspace[data-active-panel="preview"] .previewPanel {
+    display: flex;
+  }
+
+  .editorPanel {
+    border-right: 0;
+  }
+
+  .editorToolbar {
+    padding-right: var(--space-8);
+    padding-left: var(--space-8);
+  }
+
+  .editorFormScroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    padding: 0 var(--space-8);
+  }
+
+  .workspaceDivider {
+    display: none;
+  }
+
+  .aiAssistant {
+    border-top: 1px solid var(--hairline);
+    padding-right: var(--space-8);
+    padding-left: var(--space-8);
+  }
+
+  .previewPanel {
+    padding-left: 0;
+  }
+
+  .previewPanel .previewToolbar {
+    flex-wrap: wrap;
+    padding-left: var(--space-8);
+  }
+
+  .templateSelector {
+    flex-basis: 100%;
+  }
+
+  .previewStage {
+    height: min(70dvh, 720px);
+    min-height: 320px;
+    padding: var(--space-8);
+  }
+
+  .editorForm .formField {
+    grid-template-columns: minmax(128px, 0.36fr) minmax(0, 1fr);
+    column-gap: var(--space-12);
+  }
+
+  .editorForm .formField .fieldLabel {
+    overflow-wrap: anywhere;
+  }
+
+  .printPreviewPanel {
+    display: flex;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .printPreviewStage {
+    min-height: 60dvh;
+    overflow: auto;
+  }
+}
+
+/* Form xếp dọc ở điện thoại để giữ nhãn, input và các nút thao tác dễ chạm. */
+@media screen and (max-width: 560px) {
+  .workspaceName {
+    font-size: var(--font-size-caption);
+  }
+
+  /* Co gọn thanh thao tác thay vì ép nội dung dashboard hoặc trạng thái lưu ra ngoài khung. */
+  .dashboardHeading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboardHeaderActions {
+    width: 100%;
+    justify-content: flex-start;
+    gap: var(--space-8);
+  }
+
+  .dashboardTabs {
+    gap: var(--space-16);
+  }
+
+  .achievementLibraryHeading,
+  .achievementRow {
+    flex-direction: column;
+  }
+
+  .achievementLibraryHeading .dashboardCreateButton {
+    width: 100%;
+  }
+
+  .achievementActions,
+  .achievementDialogActions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .achievementDialogBackdrop {
+    align-items: end;
+    padding: var(--space-8);
+  }
+
+  .achievementDialog {
+    max-height: calc(100dvh - var(--space-16));
+    padding: var(--space-16);
+    border-radius: var(--radius-card);
+  }
+
+  /* Xếp nguồn và bản nháp dọc, giữ nút thêm luôn hiện ở chân dialog trên điện thoại. */
+  .githubImportDialog {
+    width: 100%;
+    max-height: calc(100dvh - var(--space-16));
+    padding: var(--space-12);
+  }
+
+  .githubImportSections,
+  .githubImportLookupRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .githubImportLookupRow {
+    display: grid;
+    align-items: stretch;
+  }
+
+  .githubImportLookupRow > button,
+  .githubImportActions > button {
+    flex: 1 1 auto;
+  }
+
+  .githubImportActions {
+    justify-content: stretch;
+  }
+
+  .dashboardStorageLabel {
+    min-height: 34px;
+    padding: 0 var(--space-8);
+    font-size: var(--font-size-caption);
+  }
+
+  .dashboardDeveloperMenuSummary {
+    min-height: 40px;
+    padding: 0 var(--space-12);
+  }
+
+  .dashboardEmptyState {
+    min-height: 240px;
+    padding: var(--space-24) var(--space-16);
+  }
+
+  .workspaceHeaderActions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .workspaceHeaderButton {
+    padding: 0 var(--space-8);
+  }
+
+  .workspaceAlert {
+    margin-right: var(--space-12);
+    margin-left: var(--space-12);
+  }
+
+  .workspaceStatus {
+    margin-left: 0;
+  }
+
+  .draftStatus {
+    max-width: 48vw;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .editorToolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-top: var(--space-8);
+    padding-bottom: var(--space-8);
+  }
+
+  .startingPointControl {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .editorForm .formField {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editorForm .formField .fieldControl {
+    grid-column: 1;
+  }
+
+  .collectionHeading {
+    align-items: flex-start;
+  }
+
+  .collectionHeadingActions {
+    justify-content: flex-start;
+  }
+
+  .aiAssistantHeading {
+    align-items: flex-start;
+  }
+
+  .aiAssistantToggle {
+    min-width: var(--control-height);
+  }
+
+  .printPreviewToolbar {
+    align-items: flex-start;
+  }
+
+  .printPreviewToolbarEnd {
+    justify-content: flex-start;
+  }
+}
+
+/* Composer chiếm chiều ngang của riêng Editor; form và lịch sử hội thoại cuộn độc lập. */
+@media screen {
+  .workspaceContent {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .workspaceGrid {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .aiAssistant {
+    display: flex;
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--space-8);
+    margin: 0;
+    padding: var(--space-8) var(--space-16) var(--space-12);
+    border-top: 1px solid var(--hairline);
+    background: var(--surface);
+    color: var(--charred-ash);
+  }
+
+  .aiAssistant[hidden] {
+    display: none;
+  }
+
+  /* Thuộc tính hidden phải thắng quy tắc hiển thị panel ở breakpoint màn hình hẹp. */
+  .workspaceGrid[data-view-mode="print-preview"] .editorPanel[hidden] {
+    display: none;
+  }
+
+  .aiAssistantExpanded {
+    flex: 0 1 70%;
+    min-height: min(42dvh, calc(var(--space-40) * 8), max(0px, calc(100dvh - var(--space-40) * 4)));
+    max-height: min(72dvh, max(0px, calc(100dvh - var(--space-40) * 4)));
+  }
+
+  .aiAssistantHeading,
+  .aiAssistantActions {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+  }
+
+  .aiAssistantToggle {
+    display: inline-flex;
+    min-width: var(--control-height);
+    min-height: var(--control-height);
+    align-items: center;
+    gap: var(--space-8);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--charred-ash);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .aiAssistantToggle svg,
+  .aiAssistantSend svg {
+    width: var(--space-20);
+    height: var(--space-20);
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.75;
+  }
+
+  .aiAssistantToggle:hover {
+    background: var(--soft-ember);
+  }
+
+  .aiAssistantToggle:focus-visible,
+  .aiAssistantPrompt:focus-visible,
+  .aiInlineProposal:focus-visible,
+  .aiInlineAccept:focus-visible,
+  .aiAssistantSend:focus-visible,
+  .aiAssistantPrimaryButton:focus-visible,
+  .aiAssistantSecondaryButton:focus-visible {
+    outline: var(--focus-ring-width) solid var(--charred-ash);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .aiAssistantTitle {
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+  }
+
+  .aiAssistantRole,
+  .aiAssistantTargetLabel {
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+  }
+
+  .aiAssistantConversation {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--space-20);
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: var(--space-12) var(--space-8) var(--space-20);
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .aiAssistantHeading,
+  .aiAssistantComposer {
+    flex: 0 0 auto;
+  }
+
+  .aiAssistantConversation[hidden] {
+    display: none;
+  }
+
+  .aiAssistantTurn {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-8);
+    align-content: start;
+  }
+
+  .aiAssistantUserMessage,
+  .aiAssistantResponse,
+  .aiAssistantThinking,
+  .aiAssistantNotice,
+  .aiAssistantWarning,
+  .aiAssistantError {
+    min-width: 0;
+    padding: var(--space-12) var(--space-16);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-row);
+  }
+
+  .aiAssistantUserMessage {
+    width: fit-content;
+    max-width: min(88%, var(--content-width));
+    justify-self: end;
+    background: var(--surface);
+  }
+
+  .aiAssistantResponse,
+  .aiAssistantThinking,
+  .aiAssistantNotice {
+    background: var(--ash-white);
+  }
+
+  .aiAssistantResponse {
+    display: grid;
+    width: fit-content;
+    max-width: min(92%, var(--content-width));
+    justify-self: start;
+    gap: var(--space-12);
+  }
+
+  /* Avatar và nhãn mục luôn có khoảng cách, tự xuống hàng khi Editor hẹp. */
+  .aiAssistantResponseHeading {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-8);
+  }
+
+  .aiAssistantAvatar {
+    display: inline-flex;
+    width: var(--space-24);
+    height: var(--space-24);
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-pill);
+    background: var(--soft-ember);
+    color: var(--charred-ash);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+  }
+
+  .aiAssistantTargetLabel {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+    padding: var(--space-4) var(--space-8);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    overflow-wrap: anywhere;
+  }
+
+  .aiAssistantMessageLabel {
+    color: var(--muted-ash);
+    font-size: var(--font-size-section-label);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .aiAssistantUserMessage p,
+  .aiAssistantTextBlock p,
+  .aiAssistantTextBlock ul,
+  .aiAssistantNotice p,
+  .aiAssistantWarning,
+  .aiAssistantError p,
+  .aiAssistantStatus,
+  .aiAssistantApplied {
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-body);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .aiAssistantUserMessage p {
+    margin-top: var(--space-4);
+  }
+
+  .aiAssistantTextBlock {
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .aiAssistantTextBlock h4 {
+    margin: 0;
+    color: var(--charred-ash);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+  }
+
+  .aiAssistantTextBlock ul {
+    display: grid;
+    gap: var(--space-4);
+    padding-left: var(--space-20);
+    white-space: normal;
+  }
+
+  /* Một vùng cuộn cho hội thoại; cả prompt lẫn phản hồi tự tăng chiều cao. */
+  .aiAssistantUserMessage,
+  .aiAssistantResponse,
+  .aiAssistantTextBlock,
+  .aiAssistantNotice,
+  .aiAssistantError {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .aiAssistantThinking {
+    display: flex;
+    min-height: var(--control-height);
+    align-items: center;
+    gap: var(--space-12);
+  }
+
+  .aiAssistantThinking p {
+    margin: 0;
+    color: var(--muted-ash);
+    font-size: var(--font-size-caption);
+  }
+
+  .aiAssistantThinkingIndicator {
+    display: inline-block;
+    width: var(--space-12);
+    height: var(--space-12);
+    flex: 0 0 auto;
+    border-radius: var(--radius-pill);
+    background: var(--ember-core);
+    animation: aiAssistantThinkingPulse 1.2s ease-in-out infinite;
+  }
+
+  .aiAssistantError {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-8);
+    border-color: var(--status-danger);
+    background: var(--status-danger-bg);
+  }
+
+  .aiAssistantError p,
+  .aiAssistantWarning {
+    color: var(--status-danger);
+  }
+
+  .aiAssistantWarning {
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--status-warning);
+    border-radius: var(--radius-row);
+    background: var(--status-warning-bg);
+    color: var(--status-warning);
+  }
+
+  .aiAssistantStatus,
+  .aiAssistantApplied {
+    color: var(--status-success);
+  }
+
+  .aiAssistantComposer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--control-height);
+    align-items: end;
+    gap: var(--space-8);
+    min-width: 0;
+    padding: var(--space-8);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-container);
+    background: var(--ash-white);
+  }
+
+  .aiAssistantPrompt {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-height);
+    max-height: min(24dvh, calc(var(--space-40) * 4));
+    overflow-x: hidden;
+    padding: var(--space-12);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--charred-ash);
+    font-size: var(--font-size-body);
+    line-height: 1.5;
+    resize: none;
+  }
+
+  .aiAssistantSend {
+    display: inline-flex;
+    width: var(--control-height);
+    min-width: var(--control-height);
+    height: var(--control-height);
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--charred-ash);
+    color: var(--ash-white);
+    cursor: pointer;
+  }
+
+  .aiAssistantSend:hover:not(:disabled),
+  .aiAssistantPrimaryButton:hover:not(:disabled),
+  .aiAssistantSecondaryButton:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+
+  .aiAssistantSend:disabled,
+  .aiAssistantPrimaryButton:disabled,
+  .aiAssistantSecondaryButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  .aiAssistantPromptFeedback {
+    margin: 0 var(--space-8);
+    color: var(--status-danger);
+    font-size: var(--font-size-caption);
+    line-height: 1.4;
+  }
+
+  .aiAssistantPrimaryButton,
+  .aiAssistantSecondaryButton {
+    display: inline-flex;
+    min-height: var(--control-height);
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-16);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--ash-white);
+    color: var(--charred-ash);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .aiAssistantPrimaryButton {
+    border-color: var(--charred-ash);
+    background: var(--charred-ash);
+    color: var(--ash-white);
+  }
+}
+
+/* Màn hình hẹp giữ composer cuối trang, hội thoại cuộn riêng trong chiều cao còn lại. */
+@media screen and (max-width: 980px) {
+  .workspaceContent {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspaceGrid {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Giữ Print Preview tự cuộn theo nội dung; chế độ Editor dùng chiều cao còn lại. */
+  .workspace[data-view-mode="print-preview"] {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .workspace[data-view-mode="print-preview"] .workspaceContent {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .workspaceGrid[data-view-mode="print-preview"] {
+    flex: none;
+    height: auto;
+    overflow: visible;
+  }
+
+  .workspacePanel {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .editorFormScroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .aiAssistant {
+    width: 100%;
+    padding-right: var(--space-16);
+    padding-left: var(--space-16);
+  }
+
+  .aiAssistantExpanded {
+    flex: 0 1 70%;
+    min-height: min(38dvh, calc(var(--space-40) * 6), max(0px, calc(100dvh - var(--space-40) * 4)));
+    max-height: min(68dvh, max(0px, calc(100dvh - var(--space-40) * 4)));
+  }
+
+  .aiAssistantUserMessage {
+    max-width: 92%;
+  }
+
+  .aiAssistantResponse {
+    max-width: 100%;
+  }
+}
+
+/* Loading chỉ chuyển động nhẹ; thiết bị yêu cầu giảm chuyển động sẽ dùng chỉ báo tĩnh. */
+@media screen and (prefers-reduced-motion: reduce) {
+  .aiAssistantThinkingIndicator {
+    animation: none;
+  }
+}
+
+/* Hai phiên bản luôn hiển thị đủ nội dung; màu trạng thái đi cùng dấu cộng/trừ và nhãn. */
+.aiInlineReview {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-12);
+  margin-top: var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-row);
+  background: var(--ash-white);
+}
+
+.aiInlineReviewHeading {
+  margin: 0;
+  color: var(--charred-ash);
+  font-size: var(--font-size-body);
+  font-weight: 600;
+}
+
+.aiInlineValue {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: 1px solid;
+  border-radius: var(--radius-row);
+}
+
+.aiInlineCurrent {
+  border-color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+.aiInlineProposed {
+  border-color: var(--status-success);
+  background: var(--status-success-bg);
+}
+
+.aiInlineLabel {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--charred-ash);
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+}
+
+.aiInlineMarker {
+  display: inline-flex;
+  width: var(--space-20);
+  height: var(--space-20);
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  color: var(--status-danger);
+  font-size: var(--font-size-body);
+  line-height: 1;
+}
+
+.aiInlineProposed .aiInlineMarker {
+  color: var(--status-success);
+}
+
+.aiInlineText {
+  min-width: 0;
+  margin: 0;
+  color: var(--charred-ash);
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.aiInlineProposal {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(var(--control-height) * 2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--charred-ash);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  resize: none;
+  white-space: pre-wrap;
+}
+
+.aiInlineActions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--hairline);
+}
+
+.aiInlineAccept {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--status-success);
+  border-radius: var(--radius-pill);
+  background: var(--status-success);
+  color: var(--ash-white);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aiInlineAccept:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.aiInlineStale,
+.aiInlineResolved {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-8);
+  margin: 0;
+  color: var(--status-danger);
+  font-size: var(--font-size-caption);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.aiInlineResolved {
+  color: var(--status-success);
+}
+
+@media screen and (max-width: 980px) {
+  .aiInlineActions {
+    justify-content: stretch;
+  }
+
+  .aiInlineActions > button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Thanh thông tin tài khoản trên Dashboard và Workspace chỉ dùng token màu từ ui_context. */
+.accountBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.accountIdentity {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted-ash);
+  font-size: var(--font-size-caption);
+}
+
+.accountActionLink,
+.accountActionButton {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.accountActionLink:hover,
+.accountActionButton:hover {
+  border-color: var(--charred-ash);
+}
+
+.accountActionLink:focus-visible,
+.accountActionButton:focus-visible {
+  outline: 2px solid var(--charred-ash);
+  outline-offset: 2px;
+}
+
+/* Hàng thao tác ngoài Link trên card CV để nút Xóa tách biệt hoàn toàn với vùng mở CV. */
+.dashboardCard {
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboardCardLink {
+  flex: 1 1 auto;
+}
+
+.dashboardCardActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-16) var(--space-12);
+  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+}
+
+.dashboardCardDeleteButton {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--ash-white);
+  color: var(--status-danger);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.dashboardCardDeleteButton:hover:not(:disabled) {
+  border-color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+.dashboardCardDeleteButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Banner cảnh báo xung đột revision 409 hoặc hết phiên giữ nguyên bản nháp người dùng đang sửa. */
+.workspaceConflictBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin: var(--space-8) var(--space-24) 0;
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--status-warning);
+  border-radius: var(--radius-row);
+  background: var(--status-warning-bg);
+  color: var(--charred-ash);
+}
+
+.workspaceConflictCopy {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.workspaceConflictCopy strong {
+  color: var(--status-warning);
+  font-size: var(--font-size-body);
+}
+
+.workspaceConflictCopy p {
+  margin: 0;
+  color: var(--charred-ash);
+  font-size: var(--font-size-caption);
+  line-height: 1.45;
+}
+
+.workspaceConflictActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.workspaceConflictReloadButton {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--ember-core);
+  border-radius: var(--radius-pill);
+  background: var(--ember-core);
+  color: var(--ash-white);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workspaceConflictDismissButton {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  cursor: pointer;
 }

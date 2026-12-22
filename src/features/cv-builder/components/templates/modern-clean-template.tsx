@@ -1,17 +1,18 @@
 import { CvSection } from "@/features/cv-builder/components/cv-section";
+import { CvDocumentText } from "@/features/cv-builder/components/cv-document-text";
 import { getSafeExternalHref } from "@/features/cv-builder/lib/cv-validation";
 import { getCvPreviewContent } from "@/features/cv-builder/lib/cv-document-utils";
 import { cvBuilderMessages } from "@/features/cv-builder/i18n/vi";
-import type { CvDocument } from "@/features/cv-builder/types/cv-document";
+import type { CvTemplateProps } from "@/features/cv-builder/types/cv-template";
 import styles from "@/features/cv-builder/styles/cv-templates.module.css";
 
-interface CvTemplateProps {
-  document: CvDocument;
-}
-
-export function ModernCleanTemplate({ document }: CvTemplateProps) {
+// Trình bày Modern Professional theo thứ tự kinh nghiệm, học vấn, dự án và kỹ năng.
+export function ModernCleanTemplate({
+  document,
+  interactiveLinks = true,
+}: CvTemplateProps) {
   const { personalInfo } = document;
-  const { contacts, education, experience, projects, skills, links } =
+  const { contacts, education, experience, projects, skills, links, achievements } =
     getCvPreviewContent(document);
 
   return (
@@ -23,9 +24,10 @@ export function ModernCleanTemplate({ document }: CvTemplateProps) {
         <p className={styles.documentEyebrow}>
           {cvBuilderMessages.templates.modernClean.documentEyebrow}
         </p>
-        <h3 className={styles.documentName}>
-          {personalInfo.fullName.trim() || cvBuilderMessages.document.namePlaceholder}
-        </h3>
+        {/* Chỉ render họ tên thật để placeholder hướng dẫn không thành nội dung CV xuất ra. */}
+        {personalInfo.fullName.trim() ? (
+          <h3 className={styles.documentName}>{personalInfo.fullName}</h3>
+        ) : null}
         {personalInfo.headline.trim() ? (
           <p className={styles.documentHeadline}>{personalInfo.headline}</p>
         ) : null}
@@ -43,7 +45,7 @@ export function ModernCleanTemplate({ document }: CvTemplateProps) {
 
       {document.summary.trim() ? (
         <CvSection title={cvBuilderMessages.document.summary}>
-          <p className={styles.documentParagraph}>{document.summary}</p>
+          <CvDocumentText text={document.summary} />
         </CvSection>
       ) : null}
 
@@ -66,29 +68,7 @@ export function ModernCleanTemplate({ document }: CvTemplateProps) {
                   ) : null}
                 </div>
                 {item.description.trim() ? (
-                  <p className={styles.documentParagraph}>{item.description}</p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </CvSection>
-      ) : null}
-
-      {projects.length > 0 ? (
-        <CvSection title={cvBuilderMessages.document.projects}>
-          <ul className={styles.entryList}>
-            {projects.map((item) => (
-              <li className={styles.documentEntry} key={item.id}>
-                <div className={styles.entryHeading}>
-                  <h5 className={styles.entryTitle}>
-                    {item.name || cvBuilderMessages.document.projectPlaceholder}
-                  </h5>
-                  {item.technologies.trim() ? (
-                    <span className={styles.entryPeriod}>{item.technologies}</span>
-                  ) : null}
-                </div>
-                {item.description.trim() ? (
-                  <p className={styles.documentParagraph}>{item.description}</p>
+                  <CvDocumentText text={item.description} />
                 ) : null}
               </li>
             ))}
@@ -115,7 +95,29 @@ export function ModernCleanTemplate({ document }: CvTemplateProps) {
                   ) : null}
                 </div>
                 {item.details.trim() ? (
-                  <p className={styles.documentParagraph}>{item.details}</p>
+                  <CvDocumentText text={item.details} />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </CvSection>
+      ) : null}
+
+      {projects.length > 0 ? (
+        <CvSection title={cvBuilderMessages.document.projects}>
+          <ul className={styles.entryList}>
+            {projects.map((item) => (
+              <li className={styles.documentEntry} key={item.id}>
+                <div className={styles.entryHeading}>
+                  {item.name.trim() ? (
+                    <h5 className={styles.entryTitle}>{item.name}</h5>
+                  ) : null}
+                  {item.technologies.trim() ? (
+                    <span className={styles.entryPeriod}>{item.technologies}</span>
+                  ) : null}
+                </div>
+                {item.description.trim() ? (
+                  <CvDocumentText text={item.description} />
                 ) : null}
               </li>
             ))}
@@ -135,6 +137,22 @@ export function ModernCleanTemplate({ document }: CvTemplateProps) {
         </CvSection>
       ) : null}
 
+      {/* Thành tựu nằm sau kinh nghiệm, học vấn, dự án và kỹ năng trong mẫu hiện đại. */}
+      {achievements.length > 0 ? (
+        <CvSection title={cvBuilderMessages.document.achievements}>
+          <ul className={styles.entryList}>
+            {achievements.map((item) => (
+              <li className={styles.documentEntry} key={item.id}>
+                <h5 className={styles.entryTitle}>{item.title}</h5>
+                {item.description.trim() ? (
+                  <CvDocumentText text={item.description} />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </CvSection>
+      ) : null}
+
       {links.length > 0 ? (
         <CvSection title={cvBuilderMessages.document.links}>
           <ul className={styles.linkList}>
@@ -144,7 +162,7 @@ export function ModernCleanTemplate({ document }: CvTemplateProps) {
 
               return (
                 <li key={item.id}>
-                  {safeHref ? (
+                  {safeHref && interactiveLinks ? (
                     <a href={safeHref} target="_blank" rel="noopener noreferrer">
                       {label}
                     </a>

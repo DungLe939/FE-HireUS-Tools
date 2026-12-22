@@ -1,4 +1,8 @@
-export type CvTemplateId = "modern-clean" | "engineering-project-focused";
+// Mã mẫu được lưu cùng CV; giữ các ID cũ để mở lại tài liệu đã tạo ở các giai đoạn trước.
+export type CvTemplateId =
+  | "modern-clean"
+  | "engineering-project-focused"
+  | "harvard-classic";
 
 export interface CvPersonalInfo {
   fullName: string;
@@ -42,6 +46,13 @@ export interface LinkItem {
   url: string;
 }
 
+// Bản thành tựu được sao chép vào CV chỉ giữ nội dung cần trình bày, không liên kết ngược thư viện.
+export interface CvAchievementItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
 export interface CvDocument {
   personalInfo: CvPersonalInfo;
   summary: string;
@@ -50,6 +61,7 @@ export interface CvDocument {
   projects: ProjectItem[];
   skills: SkillItem[];
   links: LinkItem[];
+  achievements: CvAchievementItem[];
 }
 
 export type CvFieldErrors = Partial<Record<string, string>>;

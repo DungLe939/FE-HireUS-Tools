@@ -20,6 +20,13 @@
   --status-success: #166534;
   --status-success-bg: #f0fdf4;
 
+  /* Bề mặt trung tính dành riêng cho Print Preview toàn màn hình theo hướng PDF viewer. */
+  --cv-viewer-shell: #202226;
+  --cv-viewer-rail: #30333a;
+  --cv-viewer-canvas: #17191d;
+  --cv-viewer-line: #3a3d43;
+  --cv-viewer-muted: #c1c4c9;
+
   --font-family-sans: var(--font-inter), system-ui, sans-serif;
   --font-size-page-title: 24px;
   --font-size-detail-title: 28px;

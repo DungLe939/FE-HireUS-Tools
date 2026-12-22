@@ -13,9 +13,22 @@
 # testing
 /coverage
 
+# Bộ đệm Vitest phát sinh cục bộ, không đưa vào Git.
+/.vitest
+
 # next.js
 /.next/
+/.next-*/
 /out/
+
+# Bộ nhớ đệm Python phát sinh khi chạy script kiểm chứng PDF ATS.
+/__pycache__/
+scripts/**/__pycache__/
+*.py[cod]
+
+# Evidence lịch sử, log chạy kiểm thử và gói nén cục bộ (script tái lập đã tách sang /scripts/ats/).
+/output/
+*.zip
 
 # production
 /build
@@ -32,6 +45,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel

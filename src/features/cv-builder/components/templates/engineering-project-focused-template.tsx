@@ -1,17 +1,18 @@
 import { CvSection } from "@/features/cv-builder/components/cv-section";
+import { CvDocumentText } from "@/features/cv-builder/components/cv-document-text";
 import { getSafeExternalHref } from "@/features/cv-builder/lib/cv-validation";
 import { getCvPreviewContent } from "@/features/cv-builder/lib/cv-document-utils";
 import { cvBuilderMessages } from "@/features/cv-builder/i18n/vi";
-import type { CvDocument } from "@/features/cv-builder/types/cv-document";
+import type { CvTemplateProps } from "@/features/cv-builder/types/cv-template";
 import styles from "@/features/cv-builder/styles/cv-templates.module.css";
 
-interface CvTemplateProps {
-  document: CvDocument;
-}
-
-export function EngineeringProjectFocusedTemplate({ document }: CvTemplateProps) {
+// Trình bày Engineering & Projects theo thứ tự kỹ năng kỹ thuật, dự án, kinh nghiệm và học vấn.
+export function EngineeringProjectFocusedTemplate({
+  document,
+  interactiveLinks = true,
+}: CvTemplateProps) {
   const { personalInfo } = document;
-  const { contacts, education, experience, projects, skills, links } =
+  const { contacts, education, experience, projects, skills, links, achievements } =
     getCvPreviewContent(document);
 
   return (
@@ -26,9 +27,10 @@ export function EngineeringProjectFocusedTemplate({ document }: CvTemplateProps)
           </p>
           <span className={styles.engineeringHeaderRule} aria-hidden="true" />
         </div>
-        <h3 className={styles.documentName}>
-          {personalInfo.fullName.trim() || cvBuilderMessages.document.namePlaceholder}
-        </h3>
+        {/* Chỉ render họ tên thật để placeholder hướng dẫn không thành nội dung CV xuất ra. */}
+        {personalInfo.fullName.trim() ? (
+          <h3 className={styles.documentName}>{personalInfo.fullName}</h3>
+        ) : null}
         {personalInfo.headline.trim() ? (
           <p className={styles.documentHeadline}>{personalInfo.headline}</p>
         ) : null}
@@ -46,7 +48,20 @@ export function EngineeringProjectFocusedTemplate({ document }: CvTemplateProps)
 
       {document.summary.trim() ? (
         <CvSection title={cvBuilderMessages.document.engineeringSummary}>
-          <p className={styles.documentParagraph}>{document.summary}</p>
+          <CvDocumentText text={document.summary} />
+        </CvSection>
+      ) : null}
+
+      {/* CV kỹ thuật ưu tiên năng lực có thể chứng minh trước danh sách dự án. */}
+      {skills.length > 0 ? (
+        <CvSection title={cvBuilderMessages.document.engineeringSkills}>
+          <ul className={styles.skillList}>
+            {skills.map((item) => (
+              <li className={styles.skillItem} key={item.id}>
+                {item.name}
+              </li>
+            ))}
+          </ul>
         </CvSection>
       ) : null}
 
@@ -56,15 +71,15 @@ export function EngineeringProjectFocusedTemplate({ document }: CvTemplateProps)
             {projects.map((item) => (
               <li className={styles.documentEntry} key={item.id}>
                 <div className={styles.entryHeading}>
-                  <h5 className={styles.entryTitle}>
-                    {item.name || cvBuilderMessages.document.projectPlaceholder}
-                  </h5>
+                  {item.name.trim() ? (
+                    <h5 className={styles.entryTitle}>{item.name}</h5>
+                  ) : null}
                   {item.technologies.trim() ? (
                     <span className={styles.entryPeriod}>{item.technologies}</span>
                   ) : null}
                 </div>
                 {item.description.trim() ? (
-                  <p className={styles.documentParagraph}>{item.description}</p>
+                  <CvDocumentText text={item.description} />
                 ) : null}
               </li>
             ))}
@@ -91,20 +106,8 @@ export function EngineeringProjectFocusedTemplate({ document }: CvTemplateProps)
                   ) : null}
                 </div>
                 {item.description.trim() ? (
-                  <p className={styles.documentParagraph}>{item.description}</p>
+                  <CvDocumentText text={item.description} />
                 ) : null}
-              </li>
-            ))}
-          </ul>
-        </CvSection>
-      ) : null}
-
-      {skills.length > 0 ? (
-        <CvSection title={cvBuilderMessages.document.engineeringSkills}>
-          <ul className={styles.skillList}>
-            {skills.map((item) => (
-              <li className={styles.skillItem} key={item.id}>
-                {item.name}
               </li>
             ))}
           </ul>
@@ -130,7 +133,23 @@ export function EngineeringProjectFocusedTemplate({ document }: CvTemplateProps)
                   ) : null}
                 </div>
                 {item.details.trim() ? (
-                  <p className={styles.documentParagraph}>{item.details}</p>
+                  <CvDocumentText text={item.details} />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </CvSection>
+      ) : null}
+
+      {/* Thành tựu đặt sau mục nội dung chính để không lấn át kinh nghiệm và dự án. */}
+      {achievements.length > 0 ? (
+        <CvSection title={cvBuilderMessages.document.achievements}>
+          <ul className={styles.entryList}>
+            {achievements.map((item) => (
+              <li className={styles.documentEntry} key={item.id}>
+                <h5 className={styles.entryTitle}>{item.title}</h5>
+                {item.description.trim() ? (
+                  <CvDocumentText text={item.description} />
                 ) : null}
               </li>
             ))}
@@ -147,7 +166,7 @@ export function EngineeringProjectFocusedTemplate({ document }: CvTemplateProps)
 
               return (
                 <li key={item.id}>
-                  {safeHref ? (
+                  {safeHref && interactiveLinks ? (
                     <a href={safeHref} target="_blank" rel="noopener noreferrer">
                       {label}
                     </a>

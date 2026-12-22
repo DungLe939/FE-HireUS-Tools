@@ -1,3 +1,4 @@
+/* Template luôn giữ khổ A4; việc fit chỉ scale khung xem trước bên ngoài. */
 .paper {
   --paper-ink: var(--charred-ash);
   --paper-muted: var(--muted-ash);
@@ -28,6 +29,31 @@
 .engineeringFocused {
   --paper-accent: var(--charred-ash);
   gap: var(--space-20);
+}
+
+/* Harvard Classic dùng một cột, mực trung tính và khoảng cách gọn cho résumé nhiều mục. */
+.harvardClassic {
+  --paper-accent: var(--charred-ash);
+  gap: var(--space-16);
+}
+
+.harvardHeader {
+  padding-bottom: var(--space-12);
+  border-bottom: 1px solid var(--paper-border);
+  text-align: center;
+}
+
+.harvardClassic .documentName {
+  margin-top: 0;
+  font-weight: 600;
+}
+
+.harvardClassic .documentHeadline {
+  margin-top: var(--space-4);
+}
+
+.harvardClassic .contactList {
+  margin-top: var(--space-8);
 }
 
 .modernHeader {
@@ -123,6 +149,11 @@
   padding-bottom: var(--space-4);
 }
 
+.harvardClassic .documentSectionTitle {
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-4);
+}
+
 .documentSectionBody {
   min-width: 0;
 }
@@ -134,6 +165,34 @@
   line-height: 1.5;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+/* Mỗi block giữ newline nhập tay; các dòng bắt đầu bằng dấu bullet thành danh sách thật. */
+.documentText {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.documentText > .documentParagraph + .documentParagraph {
+  margin-top: var(--space-4);
+}
+
+.documentBulletList {
+  margin: 0;
+  padding-left: var(--space-16);
+  color: var(--paper-ink);
+  font-size: inherit;
+  line-height: 1.5;
+  list-style: disc;
+}
+
+.documentBulletList li {
+  min-width: 0;
+  padding-left: var(--space-4);
+  overflow-wrap: anywhere;
+  orphans: 3;
+  widows: 3;
 }
 
 .entryList,
@@ -151,6 +210,10 @@
 
 .engineeringFocused .entryList {
   gap: var(--space-12);
+}
+
+.harvardClassic .entryList {
+  gap: var(--space-8);
 }
 
 .documentEntry {
@@ -210,6 +273,26 @@
   content: "•";
 }
 
+.harvardSkillList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.harvardSkillItem {
+  color: var(--paper-ink);
+  font-size: var(--font-size-caption);
+}
+
+.harvardSkillItem + .harvardSkillItem::before {
+  margin-right: var(--space-12);
+  color: var(--paper-ink);
+  content: "·";
+}
+
 .linkList {
   display: flex;
   flex-wrap: wrap;
@@ -230,21 +313,6 @@
   text-underline-offset: var(--space-4);
 }
 
-@media (max-width: 700px) {
-  .paper {
-    min-height: 0;
-    gap: var(--space-20);
-    padding: var(--space-16);
-  }
-
-  .entryHeading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .entryPeriod {
-    max-width: 100%;
-    text-align: left;
-  }
+.harvardClassic .linkList a {
+  color: var(--paper-ink);
 }
