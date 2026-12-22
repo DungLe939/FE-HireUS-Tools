@@ -32,7 +32,6 @@ interface SourceEvidenceViewerProps {
   cvTitle: string;
   cvRawText: string;
   uploadedCvId?: string | null;
-  pdfUrlOverride?: string | null;
   cacheUserKey?: string | null;
   jdTitle: string;
   jdRawText: string;
@@ -367,7 +366,6 @@ export function SourceEvidenceViewer({
   cvTitle,
   cvRawText,
   uploadedCvId,
-  pdfUrlOverride,
   cacheUserKey,
   jdTitle,
   jdRawText,
@@ -398,13 +396,13 @@ export function SourceEvidenceViewer({
 
   // Sau 700ms mở phiên, tải ngầm trước tệp PDF gốc để người dùng bấm sang tab `PDF gốc` là hiện ngay.
   useEffect(() => {
-    if (pdfUrlOverride || !uploadedCvId || !cacheUserKey) return;
+    if (!uploadedCvId || !cacheUserKey) return;
     if (getCachedPdfBlobUrl(cacheUserKey, uploadedCvId)) return;
     const timer = window.setTimeout(() => {
       prefetchPdfBlobUrl(cacheUserKey, uploadedCvId);
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [cacheUserKey, pdfUrlOverride, uploadedCvId]);
+  }, [cacheUserKey, uploadedCvId]);
 
   // Tải nhị phân tệp PDF gốc của phiên qua lớp cache chung (tái sử dụng Blob URL giữa các lần xem).
   async function loadPdfForCv(cvId: string, forceReload = false) {
@@ -434,12 +432,12 @@ export function SourceEvidenceViewer({
     }
   }
 
-  const hasPdfSource = Boolean(pdfUrlOverride || uploadedCvId);
+  const hasPdfSource = Boolean(uploadedCvId);
 
-  // Khi chuyển sang tab PDF gốc, chủ động nạp PDF nếu chưa có trong cache (bỏ qua nếu dùng pdfUrlOverride trực tiếp).
+  // Khi chuyển sang tab PDF gốc, chủ động nạp PDF nếu chưa có trong cache.
   const handleSelectTab = (tab: SourceViewerTab) => {
     onChangeTab(tab);
-    if (tab === "pdf" && !pdfUrlOverride && uploadedCvId) {
+    if (tab === "pdf" && uploadedCvId) {
       void loadPdfForCv(uploadedCvId);
     }
   };
@@ -535,20 +533,17 @@ export function SourceEvidenceViewer({
     return () => window.cancelAnimationFrame(rafId);
   }, [searchFocusNonce]);
 
-  const activePdfUrl = pdfUrlOverride
-    ? pdfUrlOverride
-    : uploadedCvId
-      ? (pdfUrls[uploadedCvId] ??
-        getCachedPdfBlobUrl(cacheUserKey, uploadedCvId) ??
-        null)
-      : null;
+  // Lấy Blob URL PDF đã nạp trong state/cache theo `uploadedCvId` của phiên hiện tại.
+  const activePdfUrl = uploadedCvId
+    ? (pdfUrls[uploadedCvId] ??
+      getCachedPdfBlobUrl(cacheUserKey, uploadedCvId) ??
+      null)
+    : null;
   const activePdfLoading = Boolean(
-    !pdfUrlOverride && uploadedCvId && pdfLoadingId === uploadedCvId,
+    uploadedCvId && pdfLoadingId === uploadedCvId,
   );
   const activePdfError =
-    !pdfUrlOverride && uploadedCvId && pdfError?.cvId === uploadedCvId
-      ? pdfError.message
-      : null;
+    uploadedCvId && pdfError?.cvId === uploadedCvId ? pdfError.message : null;
   const showSearchInput = isSearchOpen || searchQuery.trim().length > 0;
 
   return (

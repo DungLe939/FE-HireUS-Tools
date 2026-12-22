@@ -42,7 +42,6 @@ import {
 interface MatchingResultPanelProps {
   detail: AnalysisDetailResponse;
   onOpenSkillGap?: () => void;
-  pdfUrlOverride?: string | null;
   cacheUserKey?: string | null;
 }
 
@@ -275,7 +274,6 @@ function FocusRequirementItem({
 export function MatchingResultPanel({
   detail,
   onOpenSkillGap,
-  pdfUrlOverride,
   cacheUserKey,
 }: MatchingResultPanelProps) {
   const c = jobMatchingContent.result;
@@ -712,7 +710,6 @@ export function MatchingResultPanel({
             cvTitle={detail.cvSnapshot.title}
             cvRawText={detail.cvSnapshot.rawText ?? ""}
             uploadedCvId={detail.cvSnapshot.uploadedCvId}
-            pdfUrlOverride={pdfUrlOverride}
             cacheUserKey={cacheUserKey}
             jdTitle={
               detail.jobDescription.title || jobMatchingContent.untitledJob
