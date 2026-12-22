@@ -42,9 +42,9 @@ export const dashboardContent = {
       title: "Luyện phỏng vấn",
       description:
         "Trả lời câu hỏi bằng giọng nói và xem nhận xét sau buổi phỏng vấn thử.",
-      href: null,
-      ctaLabel: null,
-      active: false,
+      href: "/vmi",
+      ctaLabel: "Mở Luyện phỏng vấn",
+      active: true,
     },
   ],
 } as const;

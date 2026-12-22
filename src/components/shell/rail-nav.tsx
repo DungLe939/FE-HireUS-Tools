@@ -4,7 +4,7 @@ import { useEffect, type ComponentType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { LayoutDashboard, LogOut, ScanSearch, User } from "lucide-react";
+import { LayoutDashboard, LogOut, Mic, ScanSearch, User } from "lucide-react";
 import {
   clearJobMatchingCache,
   prefetchJobMatchingWorkspace,
@@ -31,6 +31,11 @@ const RAIL_ITEMS: readonly RailNavItem[] = [
     href: "/job-matching",
     label: shellContent.jobMatchingLabel,
     icon: ScanSearch,
+  },
+  {
+    href: "/vmi",
+    label: shellContent.vmiLabel,
+    icon: Mic,
   },
 ];
 
