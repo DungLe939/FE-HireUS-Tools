@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  FileText,
   FileUp,
   Sparkles,
   X,
@@ -54,10 +53,9 @@ function deriveFallbackJdTitle(
 }
 
 /**
- * Màn hình JM-F01: Chọn CV (từ kho đã tải lên hoặc tải tệp PDF mới) và nhập JD (dán chữ hoặc tệp PDF).
- *
- * Khi bấm gửi, yêu cầu phân tích & chấm điểm trực tiếp được đưa vào hàng xử lý nền (`JobMatchingTasksProvider`)
- * ở cột trái; form mở khóa ngay để người dùng có thể tiếp tục dán job khác, xem phiên cũ hoặc chuyển trang.
+ * Màn hình JM-F01 tối giản 2 cột ngang:
+ * - Trái: Chọn CV đã lưu (kèm nút xem trước ngay cạnh) hoặc tải 1 tệp PDF mới (tùy chọn lưu vào kho CV).
+ * - Phải: Dán nội dung JD (hoặc tải PDF), tiêu đề/công ty gập gọn mặc định vì AI tự bóc tách.
  */
 export function AnalysisCreateForm({
   savedCvs,
@@ -80,9 +78,6 @@ export function AnalysisCreateForm({
     savedCvs[0]?.id ?? "",
   );
   const [directCvFile, setDirectCvFile] = useState<File | null>(null);
-  const [libraryFile, setLibraryFile] = useState<File | null>(null);
-  const [uploadedPreview, setUploadedPreview] =
-    useState<UploadedCvResponse | null>(null);
 
   const [jdMode, setJdMode] = useState<"text" | "pdf">("text");
   const [jdText, setJdText] = useState("");
@@ -101,7 +96,7 @@ export function AnalysisCreateForm({
     jdTitle: string;
   } | null>(null);
 
-  // Quản lý bộ nhớ cache blob URL cho tính năng xem trước CV đã lưu theo yêu cầu người dùng.
+  // Quản lý cache blob URL cho tính năng xem trước CV đã lưu theo yêu cầu người dùng.
   const [savedPreviewUrls, setSavedPreviewUrls] = useState<
     Record<string, string>
   >({});
@@ -209,39 +204,38 @@ export function AnalysisCreateForm({
     void loadSavedCvPreview(cvId);
   }
 
-  // Tải riêng một tệp CV PDF vào kho lưu trữ để xem trước nội dung đọc được trước khi đối chiếu.
-  async function handleUploadToLibrary() {
+  // Lưu tệp CV PDF vừa chọn ở dropzone vào kho tài khoản để dùng lại cho nhiều JD sau này.
+  async function handleSaveDirectCvToLibrary() {
     setErrorMessage(null);
     setUploadNotice(null);
 
-    const fileError = validatePdfFile(libraryFile);
-    if (fileError || !libraryFile) {
+    const fileError = validatePdfFile(directCvFile);
+    if (fileError || !directCvFile) {
       showError(fileError ?? c.missingCvError);
       return;
     }
 
     setUploadingCv(true);
     try {
-      const uploaded = await uploadCvPdf(libraryFile);
+      const uploaded = await uploadCvPdf(directCvFile);
       onCvUploaded(uploaded);
-      // Tái sử dụng ngay tệp PDF cục bộ vừa chọn để mở sẵn bản xem trước, tránh tải lại từ server.
+
+      // Tái sử dụng ngay tệp PDF cục bộ vừa chọn cho bản xem trước, tránh tải lại từ server.
       const prevUrl = savedPreviewUrlsRef.current[uploaded.id];
       if (prevUrl) {
         URL.revokeObjectURL(prevUrl);
       }
-      const localUrl = URL.createObjectURL(libraryFile);
+      const localUrl = URL.createObjectURL(directCvFile);
       savedPreviewUrlsRef.current = {
         ...savedPreviewUrlsRef.current,
         [uploaded.id]: localUrl,
       };
       setSavedPreviewUrls(savedPreviewUrlsRef.current);
-      setSavedPreviewExpandedId(uploaded.id);
       setSavedPreviewError(null);
 
-      setUploadedPreview(uploaded);
       setSelectedCvId(uploaded.id);
       setCvModeOverride("saved");
-      setLibraryFile(null);
+      setDirectCvFile(null);
       setUploadNotice(`${c.uploadSuccessPrefix} ${uploaded.filename}`);
     } catch (error) {
       const formatted = formatJobMatchingError(error);
@@ -321,29 +315,9 @@ export function AnalysisCreateForm({
     setQueuedNotice({ taskId, jdTitle: resolvedJdTitle });
   }
 
-  const cvReadyLabel =
-    cvMode === "saved"
-      ? selectedSavedCv
-        ? selectedSavedCv.filename
-        : null
-      : directCvFile
-        ? directCvFile.name
-        : null;
-
-  const trimmedJdLength = jdText.trim().length;
-  const jdReadyLabel =
-    jdMode === "text"
-      ? trimmedJdLength > 0
-        ? `JD văn bản (${trimmedJdLength} ${c.jdCharCountSuffix})`
-        : null
-      : jdFile
-        ? jdFile.name
-        : null;
-
   return (
-    <form className={s.formStack} onSubmit={handleSubmit}>
+    <form className={s.createWrap} onSubmit={handleSubmit}>
       <div>
-        <p className={s.sectionLabel}>{c.sectionLabel}</p>
         <h2 className={s.detailTitle}>{c.title}</h2>
         <p className={s.mutedText}>{c.subtitle}</p>
       </div>
@@ -394,362 +368,302 @@ export function AnalysisCreateForm({
         description={p.uploadingCvDesc}
       />
 
-      {/* Khối 1: Chọn nguồn CV PDF */}
-      <section className={s.card}>
-        <h3 className={s.cardTitle}>{c.cvGroupLabel}</h3>
+      {/* Hai thẻ nhập liệu song song: CV của bạn (trái) và Mô tả công việc (phải) */}
+      <div className={s.createGrid}>
+        {/* Thẻ 1: Chọn CV đã lưu hoặc tải 1 tệp PDF mới */}
+        <section className={s.card}>
+          <div className={s.createCardHead}>
+            <h3 className={s.cardTitle}>{c.cvGroupLabel}</h3>
+            <div className={s.chipRow} role="group" aria-label={c.cvGroupLabel}>
+              <button
+                type="button"
+                aria-pressed={cvMode === "saved"}
+                className={
+                  cvMode === "saved" ? `${s.chip} ${s.chipActive}` : s.chip
+                }
+                onClick={() => {
+                  setCvModeOverride("saved");
+                  setErrorMessage(null);
+                }}
+              >
+                {c.cvModeSaved} ({savedCvs.length})
+              </button>
+              <button
+                type="button"
+                aria-pressed={cvMode === "upload"}
+                className={
+                  cvMode === "upload" ? `${s.chip} ${s.chipActive}` : s.chip
+                }
+                onClick={() => {
+                  setCvModeOverride("upload");
+                  setErrorMessage(null);
+                }}
+              >
+                {c.cvModeUpload}
+              </button>
+            </div>
+          </div>
 
-        <div className={s.chipRow} role="group" aria-label={c.cvGroupLabel}>
-          <button
-            type="button"
-            aria-pressed={cvMode === "saved"}
-            className={
-              cvMode === "saved" ? `${s.chip} ${s.chipActive}` : s.chip
-            }
-            onClick={() => {
-              setCvModeOverride("saved");
-              setErrorMessage(null);
-            }}
-          >
-            {c.cvModeSaved} ({savedCvs.length})
-          </button>
-          <button
-            type="button"
-            aria-pressed={cvMode === "upload"}
-            className={
-              cvMode === "upload" ? `${s.chip} ${s.chipActive}` : s.chip
-            }
-            onClick={() => {
-              setCvModeOverride("upload");
-              setErrorMessage(null);
-            }}
-          >
-            {c.cvModeUpload}
-          </button>
-        </div>
+          {cvMode === "saved" ? (
+            savedCvs.length > 0 ? (
+              <div className={s.formStack}>
+                <div className={s.field}>
+                  <label className={s.label} htmlFor="saved-cv-select">
+                    {c.savedCvSelectLabel}
+                  </label>
+                  <div className={s.cvSelectRow}>
+                    <select
+                      id="saved-cv-select"
+                      className={s.select}
+                      disabled={uploadingCv}
+                      value={effectiveSelectedCvId}
+                      onChange={(event) => {
+                        setSelectedCvId(event.target.value);
+                        setSavedPreviewExpandedId(null);
+                        setSavedPreviewError(null);
+                        setErrorMessage(null);
+                      }}
+                    >
+                      {savedCvs.map((cv) => (
+                        <option key={cv.id} value={cv.id}>
+                          {cv.filename} ({Math.max(1, Math.round(cv.fileSizeBytes / 1024))} KB ·{" "}
+                          {formatDateTimeVi(cv.createdAt)})
+                        </option>
+                      ))}
+                    </select>
 
-        {cvMode === "saved" ? (
-          <div className={s.formStack}>
-            {savedCvs.length > 0 ? (
-              <div className={s.field}>
-                <label className={s.label} htmlFor="saved-cv-select">
-                  {c.savedCvSelectLabel}
-                </label>
-                <select
-                  id="saved-cv-select"
-                  className={s.select}
-                  disabled={uploadingCv}
-                  value={effectiveSelectedCvId}
-                  onChange={(event) => {
-                    setSelectedCvId(event.target.value);
-                    setSavedPreviewExpandedId(null);
-                    setSavedPreviewError(null);
-                    setErrorMessage(null);
-                  }}
-                >
-                  {savedCvs.map((cv) => (
-                    <option key={cv.id} value={cv.id}>
-                      {cv.filename} ({Math.round(cv.fileSizeBytes / 1024)} KB ·{" "}
-                      {formatDateTimeVi(cv.createdAt)})
-                    </option>
-                  ))}
-                </select>
-
-                {selectedSavedCv && (
-                  <>
-                    <div className={s.fileCard}>
-                      <div className={s.fileCardMeta}>
-                        <FileText size={18} aria-hidden="true" />
-                        <div className={s.fileCardText}>
-                          <strong className={s.fileCardName}>
-                            {selectedSavedCv.filename}
-                          </strong>
-                          <span className={s.mutedText}>
-                            {Math.max(
-                              1,
-                              Math.round(selectedSavedCv.fileSizeBytes / 1024),
-                            )}{" "}
-                            KB · {formatDateTimeVi(selectedSavedCv.createdAt)}
-                          </span>
-                        </div>
-                      </div>
-                      <div className={s.actionRow}>
-                        <button
-                          type="button"
-                          className={s.btnSmall}
-                          aria-expanded={
-                            savedPreviewExpandedId === selectedSavedCv.id
-                          }
-                          onClick={() =>
-                            handleToggleSavedPreview(selectedSavedCv.id)
-                          }
-                        >
-                          {savedPreviewExpandedId === selectedSavedCv.id ? (
-                            <>
-                              <EyeOff size={14} aria-hidden="true" />
-                              <span>{c.savedCvHidePreviewButton}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Eye size={14} aria-hidden="true" />
-                              <span>{c.savedCvPreviewButton}</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {savedPreviewExpandedId === selectedSavedCv.id && (
-                      <PdfPreviewPanel
-                        filename={selectedSavedCv.filename}
-                        previewUrl={
-                          savedPreviewUrls[selectedSavedCv.id] ?? null
+                    {selectedSavedCv && (
+                      <button
+                        type="button"
+                        className={s.btnSmall}
+                        aria-expanded={
+                          savedPreviewExpandedId === selectedSavedCv.id
                         }
-                        expanded
-                        loading={savedPreviewLoadingId === selectedSavedCv.id}
-                        error={
-                          savedPreviewError?.cvId === selectedSavedCv.id
-                            ? savedPreviewError.message
-                            : null
+                        onClick={() =>
+                          handleToggleSavedPreview(selectedSavedCv.id)
                         }
-                        onToggleExpanded={() =>
-                          setSavedPreviewExpandedId(null)
-                        }
-                        onRetry={() =>
-                          void loadSavedCvPreview(selectedSavedCv.id, true)
-                        }
-                      />
+                      >
+                        {savedPreviewExpandedId === selectedSavedCv.id ? (
+                          <>
+                            <EyeOff size={14} aria-hidden="true" />
+                            <span>{c.savedCvHidePreviewButton}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye size={14} aria-hidden="true" />
+                            <span>{c.savedCvPreviewButton}</span>
+                          </>
+                        )}
+                      </button>
                     )}
-                  </>
-                )}
+                  </div>
+                </div>
+
+                {selectedSavedCv &&
+                  savedPreviewExpandedId === selectedSavedCv.id && (
+                    <PdfPreviewPanel
+                      filename={selectedSavedCv.filename}
+                      previewUrl={
+                        savedPreviewUrls[selectedSavedCv.id] ?? null
+                      }
+                      expanded
+                      loading={savedPreviewLoadingId === selectedSavedCv.id}
+                      error={
+                        savedPreviewError?.cvId === selectedSavedCv.id
+                          ? savedPreviewError.message
+                          : null
+                      }
+                      onToggleExpanded={() => setSavedPreviewExpandedId(null)}
+                      onRetry={() =>
+                        void loadSavedCvPreview(selectedSavedCv.id, true)
+                      }
+                    />
+                  )}
               </div>
             ) : (
               <p className={s.mutedText}>{c.noSavedCvs}</p>
-            )}
-
-            <div className={s.fileBox}>
+            )
+          ) : (
+            <div className={s.formStack}>
               <PdfDropzone
-                id="library-cv-file"
-                label={c.uploadToLibraryTitle}
-                file={libraryFile}
+                id="direct-cv-file"
+                label={c.cvDirectFileLabel}
+                file={directCvFile}
                 disabled={uploadingCv}
                 showPreview
                 defaultPreviewOpen={false}
                 onFileChange={(file) => {
-                  setLibraryFile(file);
+                  setDirectCvFile(file);
                   setErrorMessage(null);
                 }}
               />
-              <div className={s.actionRow}>
-                <button
-                  type="button"
-                  className={s.btnSecondary}
-                  disabled={uploadingCv || !libraryFile}
-                  onClick={handleUploadToLibrary}
-                >
-                  <FileUp size={16} aria-hidden="true" />
-                  {uploadingCv ? c.uploadingCv : c.uploadToLibraryButton}
-                </button>
+              {directCvFile && (
+                <div className={s.actionRow}>
+                  <button
+                    type="button"
+                    className={s.btnSmall}
+                    disabled={uploadingCv}
+                    onClick={() => void handleSaveDirectCvToLibrary()}
+                  >
+                    <FileUp size={14} aria-hidden="true" />
+                    {uploadingCv ? c.uploadingCv : c.uploadToLibraryButton}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Thẻ 2: Dán nội dung JD trực tiếp (mặc định) hoặc tải tệp PDF */}
+        <section className={s.card}>
+          <div className={s.createCardHead}>
+            <h3 className={s.cardTitle}>{c.jdGroupLabel}</h3>
+            <div className={s.chipRow} role="group" aria-label={c.jdGroupLabel}>
+              <button
+                type="button"
+                aria-pressed={jdMode === "text"}
+                className={
+                  jdMode === "text" ? `${s.chip} ${s.chipActive}` : s.chip
+                }
+                onClick={() => {
+                  setJdMode("text");
+                  setErrorMessage(null);
+                }}
+              >
+                {c.jdModeText}
+              </button>
+              <button
+                type="button"
+                aria-pressed={jdMode === "pdf"}
+                className={
+                  jdMode === "pdf" ? `${s.chip} ${s.chipActive}` : s.chip
+                }
+                onClick={() => {
+                  setJdMode("pdf");
+                  setErrorMessage(null);
+                }}
+              >
+                {c.jdModePdf}
+              </button>
+            </div>
+          </div>
+
+          {jdMode === "text" ? (
+            <div className={s.field}>
+              <label className={s.label} htmlFor="jd-raw-textarea">
+                {c.jdTextLabel}
+              </label>
+              <textarea
+                id="jd-raw-textarea"
+                className={s.textarea}
+                placeholder={c.jdTextPlaceholder}
+                value={jdText}
+                onChange={(event) => {
+                  setJdText(event.target.value);
+                  setErrorMessage(null);
+                }}
+              />
+              <div className={s.charCountRow}>
+                <span className={s.mutedText}>
+                  {jdText.length} {c.jdCharCountSuffix}
+                </span>
+                {jdText.length > 0 && (
+                  <button
+                    type="button"
+                    className={s.btnSmall}
+                    onClick={() => {
+                      setJdText("");
+                      setErrorMessage(null);
+                    }}
+                  >
+                    <X size={14} aria-hidden="true" />
+                    {c.clearJdText}
+                  </button>
+                )}
               </div>
             </div>
-          </div>
-        ) : (
-          <PdfDropzone
-            id="direct-cv-file"
-            label={c.cvDirectFileLabel}
-            file={directCvFile}
-            disabled={uploadingCv}
-            showPreview
-            onFileChange={(file) => {
-              setDirectCvFile(file);
-              setErrorMessage(null);
-            }}
-          />
-        )}
-
-        {uploadedPreview && (
-          <div>
-            <p className={s.label}>
-              {c.cvPreviewTitle} ({uploadedPreview.pageCount} trang ·{" "}
-              {uploadedPreview.charCount} {c.jdCharCountSuffix})
-            </p>
-            <div className={s.previewBox}>
-              {uploadedPreview.extractedTextPreview}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Khối 2: Nhập hoặc tải tệp JD */}
-      <section className={s.card}>
-        <h3 className={s.cardTitle}>{c.jdGroupLabel}</h3>
-
-        <div className={s.chipRow} role="group" aria-label={c.jdGroupLabel}>
-          <button
-            type="button"
-            aria-pressed={jdMode === "text"}
-            className={
-              jdMode === "text" ? `${s.chip} ${s.chipActive}` : s.chip
-            }
-            onClick={() => {
-              setJdMode("text");
-              setErrorMessage(null);
-            }}
-          >
-            {c.jdModeText}
-          </button>
-          <button
-            type="button"
-            aria-pressed={jdMode === "pdf"}
-            className={jdMode === "pdf" ? `${s.chip} ${s.chipActive}` : s.chip}
-            onClick={() => {
-              setJdMode("pdf");
-              setErrorMessage(null);
-            }}
-          >
-            {c.jdModePdf}
-          </button>
-        </div>
-
-        <div className={s.fieldRow}>
-          <div className={s.field}>
-            <label className={s.label} htmlFor="jd-title-input">
-              {c.titleLabel}
-            </label>
-            <input
-              id="jd-title-input"
-              type="text"
-              className={s.input}
-              maxLength={500}
-              placeholder={c.titlePlaceholder}
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.label} htmlFor="jd-company-input">
-              {c.companyLabel}
-            </label>
-            <input
-              id="jd-company-input"
-              type="text"
-              className={s.input}
-              maxLength={255}
-              placeholder={c.companyPlaceholder}
-              value={company}
-              onChange={(event) => setCompany(event.target.value)}
-            />
-          </div>
-        </div>
-
-        {jdMode === "text" ? (
-          <div className={s.field}>
-            <label className={s.label} htmlFor="jd-raw-textarea">
-              {c.jdTextLabel}
-            </label>
-            <textarea
-              id="jd-raw-textarea"
-              className={s.textarea}
-              placeholder={c.jdTextPlaceholder}
-              value={jdText}
-              onChange={(event) => {
-                setJdText(event.target.value);
+          ) : (
+            <PdfDropzone
+              id="jd-pdf-file"
+              label={c.jdFileLabel}
+              file={jdFile}
+              onFileChange={(file) => {
+                setJdFile(file);
                 setErrorMessage(null);
               }}
             />
-            <div className={s.charCountRow}>
-              <span className={s.mutedText}>
-                {jdText.length} {c.jdCharCountSuffix}
-              </span>
-              {jdText.length > 0 && (
-                <button
-                  type="button"
-                  className={s.btnSmall}
-                  onClick={() => {
-                    setJdText("");
-                    setErrorMessage(null);
-                  }}
-                >
-                  <X size={14} aria-hidden="true" />
-                  {c.clearJdText}
-                </button>
-              )}
+          )}
+
+          {/* Tên vị trí và công ty là tùy chọn — gập gọn để không làm loãng thao tác chính */}
+          <details className={s.inlineDetails}>
+            <summary className={s.inlineDetailsSummary}>
+              {c.jdOptionalMetaSummary}
+            </summary>
+            <div className={s.inlineDetailsBody}>
+              <div className={s.fieldRow}>
+                <div className={s.field}>
+                  <label className={s.label} htmlFor="jd-title-input">
+                    {c.titleLabel}
+                  </label>
+                  <input
+                    id="jd-title-input"
+                    type="text"
+                    className={s.input}
+                    maxLength={500}
+                    placeholder={c.titlePlaceholder}
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                  />
+                </div>
+                <div className={s.field}>
+                  <label className={s.label} htmlFor="jd-company-input">
+                    {c.companyLabel}
+                  </label>
+                  <input
+                    id="jd-company-input"
+                    type="text"
+                    className={s.input}
+                    maxLength={255}
+                    placeholder={c.companyPlaceholder}
+                    value={company}
+                    onChange={(event) => setCompany(event.target.value)}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
-        ) : (
-          <PdfDropzone
-            id="jd-pdf-file"
-            label={c.jdFileLabel}
-            file={jdFile}
-            onFileChange={(file) => {
-              setJdFile(file);
-              setErrorMessage(null);
-            }}
-          />
-        )}
-      </section>
-
-      {/* Khối 3: Tùy chọn quyền riêng tư và lưu trữ tệp PDF / DB */}
-      <section className={s.card}>
-        <h3 className={s.cardTitle}>{c.privacyGroupLabel}</h3>
-
-        <div
-          className={s.chipRow}
-          role="group"
-          aria-label={c.privacyGroupLabel}
-        >
-          <button
-            type="button"
-            aria-pressed={persistenceMode === "full"}
-            className={
-              persistenceMode === "full" ? `${s.chip} ${s.chipActive}` : s.chip
-            }
-            onClick={() => setPersistenceMode("full")}
-          >
-            {c.privacyModeFull}
-          </button>
-          <button
-            type="button"
-            aria-pressed={persistenceMode === "result_only"}
-            className={
-              persistenceMode === "result_only"
-                ? `${s.chip} ${s.chipActive}`
-                : s.chip
-            }
-            onClick={() => setPersistenceMode("result_only")}
-          >
-            {c.privacyModeResultOnly}
-          </button>
-          <button
-            type="button"
-            aria-pressed={persistenceMode === "none"}
-            className={
-              persistenceMode === "none" ? `${s.chip} ${s.chipActive}` : s.chip
-            }
-            onClick={() => setPersistenceMode("none")}
-          >
-            {c.privacyModeNone}
-          </button>
-        </div>
-
-        <p className={s.mutedText}>
-          {persistenceMode === "full"
-            ? c.privacyDescFull
-            : persistenceMode === "result_only"
-              ? c.privacyDescResultOnly
-              : c.privacyDescNone}
-        </p>
-      </section>
-
-      {/* Tóm tắt trạng thái sẵn sàng đầu vào ngay trước nút đưa vào hàng xử lý nền */}
-      <div className={s.readinessRow}>
-        <span>
-          <strong>{c.readinessPrefix}</strong>{" "}
-          {cvReadyLabel ?? c.readinessCvMissing} ·{" "}
-          {jdReadyLabel ?? c.readinessJdMissing}
-        </span>
+          </details>
+        </section>
       </div>
 
-      <div className={s.actionRow}>
+      {/* Thanh chân form 1 hàng: chọn chế độ lưu trữ gọn bên trái và CTA nhiệt bên phải */}
+      <div className={s.createFooter}>
+        <div className={s.privacySelectWrap}>
+          <div className={s.privacySelectRow}>
+            <label className={s.label} htmlFor="privacy-mode-select">
+              {c.privacyLabel}
+            </label>
+            <select
+              id="privacy-mode-select"
+              value={persistenceMode}
+              onChange={(event) =>
+                setPersistenceMode(event.target.value as PersistenceMode)
+              }
+              className={s.filterSelect}
+            >
+              <option value="full">{c.privacyShortFull}</option>
+              <option value="result_only">{c.privacyShortResultOnly}</option>
+              <option value="none">{c.privacyShortNone}</option>
+            </select>
+          </div>
+          <span className={s.mutedText}>
+            {persistenceMode === "full"
+              ? c.privacyDescFull
+              : persistenceMode === "result_only"
+                ? c.privacyDescResultOnly
+                : c.privacyDescNone}
+          </span>
+        </div>
+
         <button
           type="submit"
           className={s.btnThermal}

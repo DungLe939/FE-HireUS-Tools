@@ -5,7 +5,6 @@ import type {
   ClassificationLevel,
   DbLogicOperator,
   EvidenceType,
-  FulfillmentLevel,
   GenerationStatus,
   ImportanceLevel,
   RequirementCategory,
@@ -87,23 +86,22 @@ export const jobMatchingContent = {
       "Tác vụ của phiên này đang chạy ở chế độ nền. Bạn có thể tự do chuyển sang phiên khác hoặc làm việc khác trong lúc chờ kết quả.",
   },
 
-  // JM-F01: Chọn CV và nhập JD.
+  // JM-F01: Chọn CV và nhập JD (tối giản 2 cột gọn nhẹ).
   create: {
-    sectionLabel: "(02) Thiết lập đầu vào",
-    title: "Chọn CV và nhập mô tả công việc",
+    sectionLabel: "Tạo phiên đối chiếu mới",
+    title: "Đối chiếu CV với JD",
     subtitle:
-      "Hệ thống sẽ bóc tách yêu cầu, kiểm tra tương thích hướng chuyên môn (BR-JM-01) và chấm điểm trực tiếp.",
-    cvGroupLabel: "1. Nguồn CV (PDF tối đa 10 MB)",
-    cvModeSaved: "Chọn CV đã tải lên",
-    cvModeUpload: "Tải tệp CV PDF mới trực tiếp",
-    savedCvSelectLabel: "Danh sách CV PDF trong tài khoản",
-    noSavedCvs: "Chưa có CV PDF nào trong kho. Hãy tải lên tệp đầu tiên bên dưới.",
-    uploadToLibraryTitle: "Hoặc tải nhanh tệp mới vào kho CV",
-    uploadToLibraryButton: "Tải lên kho CV",
-    uploadingCv: "Đang tải lên và đọc PDF…",
+      "Chọn CV và dán mô tả công việc — AI sẽ tự tách tiêu đề, công ty và chấm điểm trong nền.",
+    cvGroupLabel: "1. CV của bạn",
+    cvModeSaved: "CV đã lưu",
+    cvModeUpload: "Tải tệp mới",
+    savedCvSelectLabel: "Chọn CV PDF đã lưu",
+    noSavedCvs: "Chưa có CV PDF nào trong kho. Hãy tải lên tệp đầu tiên.",
+    uploadToLibraryTitle: "Tải lên kho CV",
+    uploadToLibraryButton: "Lưu vào kho CV",
+    uploadingCv: "Đang lưu CV…",
     uploadSuccessPrefix: "Đã lưu vào kho CV:",
-    cvPreviewTitle: "Xem trước nội dung đọc từ PDF",
-    cvDirectFileLabel: "Chọn tệp CV PDF từ máy",
+    cvDirectFileLabel: "Chọn hoặc kéo thả tệp CV PDF (tối đa 10 MB)",
     pdfOverviewLabel: "Xem trước CV",
     pdfOverviewToggleShow: "Mở xem trước",
     pdfOverviewToggleHide: "Thu gọn",
@@ -113,44 +111,39 @@ export const jobMatchingContent = {
     pdfOverviewFallbackNote:
       "Nếu trình duyệt không hiển thị khung PDF, hãy bấm Mở tab mới.",
     pdfOverviewIframeTitlePrefix: "Xem trước tệp",
-    savedCvPreviewButton: "Xem trước CV",
+    savedCvPreviewButton: "Xem trước",
     savedCvHidePreviewButton: "Ẩn xem trước",
     jdGroupLabel: "2. Mô tả công việc (JD)",
-    jdModeText: "Dán nội dung văn bản",
-    jdModePdf: "Tải tệp JD định dạng PDF",
+    jdModeText: "Dán nội dung",
+    jdModePdf: "Tải PDF",
     jdTextLabel: "Nội dung tin tuyển dụng (JD)",
     jdTextPlaceholder:
-      "Dán toàn bộ yêu cầu ứng viên, mô tả công việc và quyền lợi (nếu có) vào đây…",
-    jdFileLabel: "Chọn tệp JD PDF từ máy (tối đa 10 MB)",
+      "Dán toàn bộ mô tả công việc và yêu cầu ứng viên vào đây…",
+    jdFileLabel: "Chọn hoặc kéo thả tệp JD PDF (tối đa 10 MB)",
+    jdOptionalMetaSummary: "Đặt tên vị trí & công ty (tùy chọn — AI tự điền)",
     titleLabel: "Tiêu đề vị trí (tùy chọn)",
     titlePlaceholder: "Ví dụ: Backend / AI Intern",
     companyLabel: "Tên doanh nghiệp (tùy chọn)",
     companyPlaceholder: "Ví dụ: Công ty công nghệ ABC",
     submitButton: "Phân tích & Chấm điểm",
-    submittingButton: "Đang phân tích & chấm điểm…",
+    submittingButton: "Đang gửi…",
     missingCvError: "Vui lòng chọn một CV đã lưu hoặc đính kèm tệp CV PDF.",
     missingJdError: "Vui lòng nhập nội dung JD hoặc đính kèm tệp JD PDF.",
     clearJdText: "Xóa nội dung",
     jdCharCountSuffix: "ký tự",
-    readinessPrefix: "Sẵn sàng gửi:",
-    readinessCvMissing: "Chưa có nguồn CV",
-    readinessJdMissing: "Chưa có nguồn JD",
-    privacyGroupLabel: "3. Quyền riêng tư & lưu trữ",
-    privacyModeFull: "Lưu đầy đủ (tệp PDF + lịch sử)",
-    privacyModeResultOnly: "Chỉ lưu kết quả (không lưu tệp · nhanh hơn)",
-    privacyModeNone: "Riêng tư (không lưu DB & tệp · nhanh hơn)",
-    privacyDescFull:
-      "Lưu tệp CV/JD gốc để xem lại hoặc dùng lại sau này cùng lịch sử phân tích (có thể chậm hơn khi tải tệp PDF mới lên máy chủ lưu trữ).",
-    privacyDescResultOnly:
-      "Bỏ tải tệp PDF gốc lên Storage để giảm ~40–60 giây chờ. Vẫn lưu kết quả vào lịch sử và hỗ trợ Thử lại / Hướng cải thiện.",
-    privacyDescNone:
-      "Xử lý hoàn toàn trong bộ nhớ tạm, không lưu tệp hay nội dung CV/JD vào hệ thống. Kết quả sẽ mất khi tải lại trang và không dùng được tab Hướng cải thiện.",
+    privacyLabel: "Lưu trữ:",
+    privacyShortFull: "Lưu đầy đủ",
+    privacyShortResultOnly: "Chỉ lưu kết quả (nhanh)",
+    privacyShortNone: "Không lưu (riêng tư)",
+    privacyDescFull: "Lưu cả tệp PDF gốc và kết quả vào lịch sử.",
+    privacyDescResultOnly: "Bỏ lưu tệp PDF gốc để xử lý nhanh hơn, giữ lịch sử và gợi ý cải thiện.",
+    privacyDescNone: "Chỉ xem tạm trong phiên trình duyệt hiện tại, không lưu DB hay tệp.",
   },
 
-  // Khung chi tiết 2 tab cho phiên đã chấm điểm xong.
+  // Khung chi tiết 2 tab cho phiên đã chấm điểm xong (bỏ số thứ tự trùng với thanh tiến trình).
   tabs: {
-    result: "1. Kết quả đối chiếu",
-    skillGap: "2. Hướng cải thiện",
+    result: "Kết quả đối chiếu",
+    skillGap: "Hướng cải thiện",
   },
 
   // Màn hình thông báo trạng thái đặc biệt: lệch chuyên môn (BR-JM-01), lỗi cô lập (FR-JM-30) hoặc phiên lịch sử cũ.
@@ -174,53 +167,155 @@ export const jobMatchingContent = {
       "Vui lòng tạo một phiên phân tích mới để hệ thống tự động phân tích và chấm điểm trực tiếp trong 1 bước.",
   },
 
-  // JM-F03: Kết quả đối chiếu & bằng chứng (BR-JM-05, BR-JM-06).
+  // JM-F03: Kết quả đối chiếu & bằng chứng (FR-JM-17, BR-JM-05, BR-JM-06).
   result: {
-    sectionLabel: "(04) Kết quả đánh giá",
+    sectionLabel: "(02) Tổng quan kết quả",
+    breakdownSectionLabel: "(03) Chi tiết đối chiếu",
+    analyzedAtPrefix: "Phân tích lúc",
     finalScoreLabel: "Điểm phù hợp cuối",
     rawScoreLabel: "Điểm ban đầu",
     capCardLabel: "Quy tắc trần 79% (BR-JM-05)",
     capActiveText: "Đang chặn trần (thiếu yêu cầu bắt buộc)",
     capInactiveText: "Không bị chặn trần",
+    capCalloutTitle: "Đang áp dụng trần điểm 79%",
+    capPendingNote:
+      "Chưa bị cắt điểm vì điểm hiện tại không vượt 79%; nếu vượt 79% khi vẫn thiếu yêu cầu bắt buộc, điểm cuối sẽ được giới hạn ở 79%.",
     explanationTitle: "Giải thích kết quả & khuyến nghị ứng tuyển",
     scoreDisclaimer:
       "Lưu ý: Điểm phản ánh bằng chứng có trong CV tại thời điểm phân tích, không phải xác suất được tuyển dụng.",
-    breakdownTitle: "Bảng đối chiếu từng yêu cầu & bằng chứng CV",
+    breakdownTitle: "Vì sao bạn nhận được điểm này?",
+    kpiMatchedLabel: "yêu cầu đáp ứng đầy đủ",
+    kpiRequiredGapLabel: "yêu cầu bắt buộc cần bổ sung",
+    kpiOptionalGapLabel: "yêu cầu ưu tiên & khác chưa đạt",
+    requiredProgressPrefix: "Bắt buộc:",
+    requiredProgressSuffix: "đạt",
     filterAll: "Tất cả",
+    filterRequiredGaps: "Bắt buộc thiếu",
+    filterOptionalGaps: "Ưu tiên thiếu",
     filterRequired: "Yêu cầu bắt buộc",
     filterGaps: "Chưa đạt 100%",
-    noMatchedRows: "Không có tiêu chí nào khớp bộ lọc.",
-    emptyResult:
-      "Phiên phân tích này chưa có kết quả chấm điểm.",
+    filterMatched: "Đã đạt",
+    searchPlaceholder: "Tìm kỹ năng, yêu cầu…",
+    clearSearchLabel: "Xóa từ khóa tìm yêu cầu",
+    categoryAllLabel: "Tất cả danh mục",
+    expandAllLabel: "Mở rộng tất cả",
+    collapseAllLabel: "Thu gọn tất cả",
+    resetFiltersLabel: "Xóa bộ lọc",
+    groupRequiredGaps: "Cần ưu tiên — Bắt buộc chưa đạt",
+    groupOptionalGaps: "Điểm cộng — Ưu tiên & yêu cầu khác chưa đạt",
+    groupMatched: "Đã đạt yêu cầu",
+    groupLowSignalLegacy: "Mục ngoài trọng tâm (phiên cũ)",
+    groupLowSignalHint:
+      "Điều kiện làm việc, thái độ chung hoặc khẩu hiệu (vẫn nằm trong điểm của phiên cũ này; các phiên phân tích mới sẽ tự động bỏ qua).",
+    downgradeBadge: "Chưa đủ bằng chứng",
+    downgradeNoteTitle: "Lý do đánh dấu Chưa đạt:",
+    requirementDescLabel: "Mô tả yêu cầu",
+    explanationLabel: "Giải thích đối chiếu",
+    evidenceLabel: "Bằng chứng từ CV",
+    cvProofBoxLabel: "Bằng chứng trên CV",
+    branchesLabel: "Các lựa chọn / điều kiện con",
+    jdQuoteLabel: "Yêu cầu gốc trên JD",
+    noEvidenceShort: "Không có — chưa tìm thấy câu trích dẫn đối chứng trong CV.",
+    noCvEvidenceBoxText: "Không có — chưa tìm thấy câu trích dẫn đối chứng trong CV.",
+    noJdEvidenceBoxText: "Không có trích dẫn gốc trên JD.",
+    groupHintOr: "Đạt 1 là đủ",
+    groupHintExample: "Ví dụ — đạt 1 là đủ",
+    groupHintAnd: "Đạt tất cả",
+    groupHintOrDetail:
+      "Chỉ cần đạt 1 trong các lựa chọn — hệ thống dừng xét thêm khi đã có nhánh đạt.",
+    groupHintExampleDetail:
+      "Các công nghệ ví dụ minh họa — chỉ cần đạt 1 lựa chọn phù hợp.",
+    groupHintAndDetail: "Cần đáp ứng đầy đủ tất cả các điều kiện bên dưới.",
+    branchSkippedLabel: "Không cần xét thêm",
+    scoringDetailsSummary: "Cách tính điểm & thông tin phiên",
+    scoringWeightsLabel: "Cách tính điểm",
+    scoringWeightsValue:
+      "Số tiêu chí đạt / Tổng số tiêu chí (nhị phân Đạt / Chưa đạt, đồng trọng số)",
+    scoringWeightsLegacyValue:
+      "Phiên cũ (1.0.0): Bắt buộc ×2 · Ưu tiên & Linh hoạt ×1 · Trần 79%",
+    scoringFormulaLabel: "Phiên bản công thức",
+    scoringKbLabel: "Bộ tri thức (KB)",
+    scoringExplanationLabel: "Giải thích tổng hợp từ hệ thống",
+    footerDisclaimer:
+      "Điểm chỉ phản ánh bằng chứng có trong CV tại thời điểm phân tích, không phải xác suất trúng tuyển. Ngưỡng phân loại: Đỏ dưới 50% · Vàng từ 50% đến dưới 80% · Xanh từ 80% trở lên.",
+    noMatchedRows: "Không có tiêu chí nào khớp bộ lọc hoặc từ khóa hiện tại.",
+    emptyResult: "Phiên phân tích này chưa có kết quả chấm điểm.",
     noEvidenceText: "Chưa tìm thấy trích dẫn chứng minh trong CV.",
+    openSkillGapShort: "Cải thiện CV",
     openSkillGapButton: "Mở hướng cải thiện Skill Gap",
-    nextStepTitle: "Bước tiếp theo: Cải thiện các tiêu chí chưa đạt 100%",
+    nextStepTitle: "Bước tiếp theo: Cải thiện các tiêu chí chưa đạt",
     nextStepDesc:
       "Xác nhận tình trạng năng lực thực tế để nhận gợi ý cách viết CV rõ hơn hoặc lộ trình học tập kèm tài liệu có nguồn.",
+    filterNeedWork: "Cần bổ sung",
+    filterDone: "Đã đạt",
+    statusMetLabel: "Đạt",
+    statusUnmetLabel: "Chưa đạt",
+    statusUnevaluatedLabel: "Chưa đánh giá",
+    groupRequiredShort: "Bắt buộc",
+    groupOptionalShort: "Ưu tiên & khác",
+    sourceTabPdf: "PDF gốc",
+    sourceTabCv: "CV",
+    sourceTabJd: "JD",
+    sourceOpenDrawerBtn: "Xem CV / JD gốc",
+    sourceSearchToggle: "Tìm trong tài liệu",
+    sourceFindInCvLink: "Tìm trong CV →",
+    sourcePdfLoading: "Đang tải tệp PDF gốc…",
+    sourcePdfRetry: "Thử tải lại",
+    sourcePdfOpenNewTab: "Mở tab mới",
+    sourceNoMatchShort: "Chưa có trích dẫn trong CV",
+    sourceMatchedShort: "Đã tô sáng vị trí",
+    improveCtaShort: "Cải thiện CV",
+    newShortButton: "Mới",
+    openSourceViewerButton: "Xem CV & JD",
+    hideSourceViewerButton: "Ẩn CV & JD",
+    viewInCvButton: "Xem trên CV",
+    viewInJdButton: "Xem trên JD",
+    compareInDocsButton: "So sánh trên CV & JD",
+    sourceViewerTitle: "Đối chiếu CV & JD gốc",
+    sourceViewerClose: "Đóng khung xem CV & JD",
+    sourceTabBoth: "Cả hai",
+    sourceSearchPlaceholder: "Tìm từ khóa trong CV / JD…",
+    sourceClearSearch: "Xóa từ khóa tìm tài liệu",
+    sourceActiveReqPrefix: "Đang xem:",
+    sourceNoCvText:
+      "Chưa có toàn văn CV từ máy chủ. Hãy khởi động lại Backend và tải lại trang (F5) để xem.",
+    sourceNoJdText: "Chưa có nội dung JD gốc.",
+    sourceQuoteFound: "Đã định vị trích dẫn",
+    sourceQuoteNotFound:
+      "Chưa định vị tự động được trích dẫn — hãy dùng ô tìm kiếm bên trên.",
+    sourceNoEvidenceHint:
+      "Chưa có trích dẫn trong CV — dùng nút tìm kiếm để kiểm tra trực tiếp.",
   },
 
-  // JM-F04: Hướng cải thiện CV & lộ trình học Skill Gap (UC-JM-03).
+  // JM-F04: Hướng cải thiện CV & lộ trình học Skill Gap (gọn nhẹ, thao tác nhanh).
   skillGap: {
-    sectionLabel: "(05) Cải thiện CV & Năng lực",
-    title: "Phân tích khoảng trống & gợi ý cải thiện",
+    sectionLabel: "Hướng cải thiện",
+    title: "Hướng cải thiện CV & học tập",
     subtitle:
-      "Xác nhận năng lực thực tế để hệ thống phân biệt nội dung cần viết rõ hơn trên CV với kỹ năng cần học/thực hành thêm. Thông tin bổ sung không làm thay đổi điểm đã chấm.",
+      "Đánh dấu nhanh từng mục bạn đã biết hay cần học — có thể giữ mặc định để AI gợi ý chung ngay.",
+    quickMarkLabel: "Chọn nhanh:",
+    addNoteLabel: "+ Ghi chú",
+    hideNoteLabel: "Ẩn ghi chú",
+    statusShortKnown: "Đã biết",
+    statusShortLearn: "Cần học",
+    statusShortUnknown: "Chưa rõ",
+    legacyGroupTitle: "Mục ngoài trọng tâm (phiên cũ)",
     noGapsTitle: "Không có yêu cầu nào cần bổ sung thêm",
     noGapsDesc:
-      "Tất cả yêu cầu đánh giá trong phiên này đều đã đạt mức đáp ứng 100%.",
+      "Tất cả yêu cầu đánh giá trong phiên này đều đã đạt.",
     capabilityLabel: "Tình trạng năng lực thực tế",
     contextLabel: "Ngữ cảnh hoặc kinh nghiệm thực tế bạn muốn xác nhận thêm",
     contextPlaceholder:
       "Ví dụ: Đã dùng Docker Compose trong đồ án cuối kỳ nhưng chưa ghi vào phần dự án trên CV…",
-    generateButton: "Tạo / cập nhật gợi ý cải thiện",
-    generatingButton: "Đang tổng hợp gợi ý & tài liệu…",
+    generateButton: "Tạo gợi ý cải thiện",
+    generatingButton: "Đang tổng hợp gợi ý…",
     profileNotePrefix: "Đối chiếu hồ sơ:",
     cvAdviceTitle: "Gợi ý bổ sung cách trình bày CV",
     learningAdviceTitle: "Đề xuất học tập & thực hành",
     linksTitle: "Tài liệu tham khảo có nguồn",
     itemFailedPrefix: "Gặp lỗi khi tạo gợi ý cho mục này:",
     emptyPromptHint:
-      "Chọn tình trạng năng lực cho các yêu cầu bên dưới rồi bấm “Tạo / cập nhật gợi ý cải thiện” để nhận hướng dẫn chi tiết.",
+      "Đánh dấu nhanh tình trạng năng lực cho các mục bên dưới rồi bấm “Tạo gợi ý cải thiện”.",
     copyAdvice: "Sao chép gợi ý",
     copiedAdvice: "Đã sao chép",
   },
@@ -251,17 +346,32 @@ export const ALIGNMENT_STATUS_LABELS: Record<
   unknown: { label: "Chưa rõ hướng chuyên môn", tone: "neutral" },
 };
 
-// Nhãn phân loại kết quả theo BR-JM-06 (lấy trực tiếp theo classification từ Backend).
+// Nhãn phân loại kết quả theo BR-JM-06 (giữ nguyên title cho danh sách lịch sử và bổ sung verdict/guidance dễ đọc).
 export const CLASSIFICATION_LABELS: Record<
   ClassificationLevel,
-  { title: string; shortLabel: string }
+  { title: string; shortLabel: string; verdict: string; guidance: string }
 > = {
-  red: { title: "Đỏ — Ưu tiên cải thiện trước khi ứng tuyển", shortLabel: "Mức Đỏ" },
+  red: {
+    title: "Đỏ — Ưu tiên cải thiện trước khi ứng tuyển",
+    shortLabel: "Mức Đỏ",
+    verdict: "Ưu tiên cải thiện trước khi nộp",
+    guidance:
+      "Nên bổ sung thêm bằng chứng và kỹ năng còn thiếu trên CV trước khi ứng tuyển vị trí này.",
+  },
   yellow: {
     title: "Vàng — Cân nhắc ứng tuyển và bổ sung điểm thiếu",
     shortLabel: "Mức Vàng",
+    verdict: "Đáng cân nhắc ứng tuyển",
+    guidance:
+      "CV đã có nhiều điểm phù hợp; nên bổ sung thêm các yêu cầu bắt buộc còn thiếu để tăng sức thuyết phục.",
   },
-  green: { title: "Xanh — Đáp ứng tốt yêu cầu đánh giá", shortLabel: "Mức Xanh" },
+  green: {
+    title: "Xanh — Đáp ứng tốt yêu cầu đánh giá",
+    shortLabel: "Mức Xanh",
+    verdict: "Đáp ứng tốt yêu cầu",
+    guidance:
+      "CV thể hiện đầy đủ bằng chứng cho các tiêu chí đánh giá của vị trí này.",
+  },
 };
 
 // Nhãn tiếng Việt cho 8 danh mục yêu cầu JD.
@@ -276,11 +386,113 @@ export const REQUIREMENT_CATEGORY_LABELS: Record<RequirementCategory, string> = 
   other: "Yêu cầu khác",
 };
 
-// Nhãn mức độ quan trọng (BR-JM-03).
+// Nhãn mức độ quan trọng gọn nhẹ trên từng hàng; trọng số tách riêng ở mục chi tiết.
 export const IMPORTANCE_LABELS: Record<ImportanceLevel, string> = {
-  required: "Bắt buộc (×2)",
-  preferred: "Ưu tiên (×1)",
-  unspecified: "Không nêu rõ (×1)",
+  required: "Bắt buộc",
+  preferred: "Ưu tiên",
+  unspecified: "Linh hoạt",
+};
+
+// Nhãn trạng thái nhị phân (bỏ các mức trung gian 25% / 50%; phiên cũ 0.25/0.5 hiển thị thống nhất là Chưa đạt).
+export const FULFILLMENT_SHORT_LABELS: Record<string, string> = {
+  "1": "Đạt",
+  "0.5": "Chưa đạt",
+  "0.25": "Chưa đạt",
+  "0": "Chưa đạt",
+  null: "Chưa đánh giá",
+};
+
+// Từ điển chuẩn hóa các mã enum / snake_case từ Knowledge Base Backend sang tiếng Việt dễ đọc.
+export const KB_ENUM_LABELS_VI: Record<string, string> = {
+  // Nhóm học vấn (02-education.json)
+  lower_secondary: "THCS",
+  upper_secondary: "THPT",
+  elementary_vocational: "Sơ cấp nghề",
+  intermediate_vocational: "Trung cấp",
+  college: "Cao đẳng",
+  university: "Đại học",
+  postgraduate: "Sau đại học",
+  bachelor: "Cử nhân",
+  engineer_degree: "Kỹ sư",
+  master: "Thạc sĩ",
+  doctorate: "Tiến sĩ",
+  studying: "Đang theo học",
+  final_year: "Sinh viên năm cuối",
+  awaiting_degree: "Đang chờ bằng",
+  fresh_graduate: "Mới tốt nghiệp",
+  graduated: "Đã tốt nghiệp",
+
+  // Nhóm kinh nghiệm & bối cảnh (03-experience.json)
+  employment: "Đi làm chính thức",
+  internship: "Thực tập",
+  freelance: "Freelance",
+  course_project: "Đồ án môn học",
+  personal_project: "Dự án cá nhân",
+  research: "Nghiên cứu",
+  competition: "Cuộc thi / Hackathon",
+  hackathon: "Hackathon",
+  thesis: "Khóa luận tốt nghiệp",
+
+  // Nhóm ngoại ngữ (04-language.json)
+  english: "Tiếng Anh",
+  japanese: "Tiếng Nhật",
+  chinese: "Tiếng Trung",
+  korean: "Tiếng Hàn",
+  vietnamese: "Tiếng Việt",
+
+  // Nhóm kỹ năng mềm (08-soft-skills.json)
+  communication: "Giao tiếp & Trình bày",
+  teamwork: "Làm việc nhóm & Phối hợp",
+  problem_solving: "Tư duy logic & Giải quyết vấn đề",
+  ownership_proactive: "Chủ động, Trách nhiệm & Ownership",
+  growth_mindset: "Ham học hỏi & Tư duy phát triển",
+  attention_pressure: "Cẩn thận, Quản lý thời gian & Chịu áp lực",
+  stakeholder: "Phối hợp các bên liên quan",
+  creativity: "Tư duy sáng tạo",
+  work_ethic: "Trung thực & Đạo đức nghề nghiệp",
+  team_mgmt: "Lãnh đạo & Quản lý đội nhóm",
+  delegation: "Giao việc & Kiểm soát kết quả",
+  mentoring: "Hướng dẫn & Mentoring",
+
+  // Nhóm điều kiện làm việc (09-work-conditions.json)
+  full_time: "Toàn thời gian",
+  part_time: "Bán thời gian",
+  onsite: "Làm việc tại văn phòng",
+  remote: "Làm việc từ xa",
+  hybrid: "Làm việc linh hoạt (Hybrid)",
+  permanent: "Hợp đồng chính thức",
+  fixed_term: "Hợp đồng xác định thời hạn",
+  contractor: "Cộng tác viên / Hợp đồng dịch vụ",
+  outsourced: "Outsource",
+
+  // Nhóm minh chứng & sản phẩm (06-evidence.json)
+  portfolio: "Portfolio",
+  video_showreel: "Video demo / Showreel",
+  video_demo: "Video demo",
+  repo: "Kho mã nguồn (GitHub/GitLab)",
+  repository: "Kho mã nguồn (GitHub/GitLab)",
+};
+
+// Bản đồ dự phòng từ canonicalCode chuẩn của KB sang nhãn tiếng Việt khi nhãn gốc vẫn ở dạng mã thô.
+export const CANONICAL_CODE_LABELS_VI: Record<string, string> = {
+  SOFT_COMMUNICATION: "Giao tiếp & Trình bày",
+  SOFT_TEAMWORK: "Làm việc nhóm & Phối hợp",
+  SOFT_PROBLEM_SOLVING: "Tư duy logic & Giải quyết vấn đề",
+  SOFT_OWNERSHIP_PROACTIVE: "Chủ động, Trách nhiệm & Ownership",
+  SOFT_GROWTH_MINDSET: "Ham học hỏi & Tư duy phát triển",
+  SOFT_ATTENTION_PRESSURE: "Cẩn thận, Quản lý thời gian & Chịu áp lực",
+  SOFT_STAKEHOLDER: "Phối hợp các bên liên quan",
+  SOFT_CREATIVITY: "Tư duy sáng tạo",
+  SOFT_WORK_ETHIC: "Trung thực & Đạo đức nghề nghiệp",
+  LEAD_TEAM_MGMT: "Lãnh đạo & Quản lý đội nhóm",
+  LEAD_DELEGATION: "Giao việc & Kiểm soát kết quả",
+  LEAD_MENTORING: "Hướng dẫn & Mentoring",
+  EV_PORTFOLIO: "Portfolio",
+  EV_VIDEO_SHOWREEL: "Video demo / Showreel",
+  EV_REPO: "Kho mã nguồn (GitHub/GitLab)",
+  LINK_PORTFOLIO: "Link Portfolio cá nhân",
+  LINK_GITHUB: "Link GitHub / GitLab",
+  LINK_VIDEO_DEMO: "Link video / demo sản phẩm",
 };
 
 // Nhãn toán tử nhóm điều kiện.
@@ -333,14 +545,6 @@ export const GENERATION_STATUS_LABELS: Record<GenerationStatus, string> = {
   completed: "Đã tạo gợi ý",
   failed: "Lỗi tạo gợi ý",
 };
-
-// Định dạng mức đáp ứng (0..1) sang phần trăm dễ đọc.
-export function formatFulfillmentPercent(
-  value: FulfillmentLevel | null | undefined,
-): string {
-  if (value === null || value === undefined) return "Chưa chấm";
-  return `${Math.round(value * 100)}%`;
-}
 
 // Định dạng ngày giờ theo locale Việt Nam.
 export function formatDateTimeVi(iso: string | null | undefined): string {

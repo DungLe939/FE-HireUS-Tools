@@ -14,17 +14,20 @@ import type {
   AnalysisDetailResponse,
   CapabilityStatus,
   ImportanceLevel,
+  MatchingRequirement,
   SkillGapRecommendation,
 } from "../_lib/job-matching-types";
 import {
-  CAPABILITY_STATUS_OPTIONS,
-  formatFulfillmentPercent,
   GENERATION_STATUS_LABELS,
   IMPORTANCE_LABELS,
   jobMatchingContent,
   REQUIREMENT_CATEGORY_LABELS,
 } from "../_content/vi";
 import s from "../job-matching.module.css";
+import {
+  formatRequirementDisplay,
+  isLowSignalLegacyRequirement,
+} from "../_lib/requirement-display";
 import { AiProgressBanner } from "./ai-progress-banner";
 
 interface SkillGapDraft {
@@ -43,11 +46,9 @@ const IMPORTANCE_ORDER: Record<ImportanceLevel, number> = {
 };
 
 /**
- * Màn hình JM-F04: Xác nhận tình trạng năng lực thực tế (UC-JM-03) và xem gợi ý cải thiện CV
- * hoặc lộ trình học tập kèm tài liệu có nguồn.
- *
- * Khi bấm tạo/cập nhật gợi ý, tác vụ chạy ở hàng xử lý nền (`JobMatchingTasksProvider`)
- * nên người dùng có thể tự do xem phiên khác hoặc chuyển trang trong lúc chờ.
+ * Màn hình JM-F04 tối giản thao tác nhanh:
+ * - Bỏ các thẻ textarea lớn mở sẵn mặc định; gom từng mục thành hàng gọn 3 nút 1 chạm (`Đã biết` / `Cần học` / `Chưa rõ`).
+ * - Hỗ trợ "Chọn nhanh" toàn bộ nhóm trọng tâm và chỉ mở ô ghi chú khi người dùng bấm `+ Ghi chú`.
  */
 export function SkillGapPanel({ detail }: SkillGapPanelProps) {
   const c = jobMatchingContent.skillGap;
@@ -55,9 +56,9 @@ export function SkillGapPanel({ detail }: SkillGapPanelProps) {
   const q = jobMatchingContent.processQueue;
   const { startSkillGapTask, getActiveTaskForAnalysis } = useJobMatchingTasks();
 
-  // Lấy toàn bộ yêu cầu chưa đạt mức 100%, ưu tiên yêu cầu bắt buộc lên trước (FR-JM-19).
-  const gapRequirements = useMemo(() => {
-    return detail.requirements
+  // Lấy toàn bộ yêu cầu chưa đạt 100% và tách riêng nhóm trọng tâm với các mục cũ.
+  const { gapRequirements, focusGaps, legacyGaps } = useMemo(() => {
+    const allGaps = detail.requirements
       .filter((req) => req.fulfillment === null || req.fulfillment < 1)
       .slice()
       .sort(
@@ -65,6 +66,18 @@ export function SkillGapPanel({ detail }: SkillGapPanelProps) {
           IMPORTANCE_ORDER[a.importance] - IMPORTANCE_ORDER[b.importance] ||
           a.sortOrder - b.sortOrder,
       );
+
+    const focus: MatchingRequirement[] = [];
+    const legacy: MatchingRequirement[] = [];
+    for (const req of allGaps) {
+      if (isLowSignalLegacyRequirement(req)) {
+        legacy.push(req);
+      } else {
+        focus.push(req);
+      }
+    }
+
+    return { gapRequirements: allGaps, focusGaps: focus, legacyGaps: legacy };
   }, [detail.requirements]);
 
   const recommendationByReqId = useMemo(() => {
@@ -86,6 +99,10 @@ export function SkillGapPanel({ detail }: SkillGapPanelProps) {
     return initial;
   });
 
+  // Chỉ mở ô ghi chú ngữ cảnh cho các mục user chủ động bấm "+ Ghi chú" (hoặc đã có sẵn chữ).
+  const [openNoteIds, setOpenNoteIds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [copiedReqId, setCopiedReqId] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -123,8 +140,35 @@ export function SkillGapPanel({ detail }: SkillGapPanelProps) {
     });
   }
 
-  // Đếm số mục đã được người dùng phân loại tình trạng năng lực thực tế và số mục đang lỗi.
-  const classifiedCount = gapRequirements.filter(
+  // Đánh dấu nhanh toàn bộ các mục trọng tâm sang một trạng thái (giữ nguyên ghi chú đã gõ).
+  function handleBulkSelectFocus(status: CapabilityStatus) {
+    setDrafts((prev) => {
+      const next = { ...prev };
+      for (const req of focusGaps) {
+        const current = next[req.id] ?? {
+          capabilityStatus: "undetermined" as CapabilityStatus,
+          userConfirmedContext: "",
+        };
+        next[req.id] = { ...current, capabilityStatus: status };
+      }
+      return next;
+    });
+  }
+
+  function toggleNote(reqId: string) {
+    setOpenNoteIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(reqId)) {
+        next.delete(reqId);
+      } else {
+        next.add(reqId);
+      }
+      return next;
+    });
+  }
+
+  // Đếm số mục trọng tâm đã được phân loại và số mục đang lỗi.
+  const classifiedCount = focusGaps.filter(
     (req) => getDraft(req.id).capabilityStatus !== "undetermined",
   ).length;
   const failedCount = detail.recommendations.filter(
@@ -147,7 +191,7 @@ export function SkillGapPanel({ detail }: SkillGapPanelProps) {
     }
   }
 
-  // Đẩy tác vụ tạo/cập nhật gợi ý Skill Gap sang hàng xử lý nền.
+  // Đẩy tác vụ tạo/cập nhật gợi ý Skill Gap sang hàng xử lý nền (giữ nguyên đầy đủ gapRequirements theo contract).
   function handleGenerate() {
     if (isGeneratingBackground || detail.status !== "matched") return;
 
@@ -185,12 +229,217 @@ export function SkillGapPanel({ detail }: SkillGapPanelProps) {
     );
   }
 
+  const quickOptions: ReadonlyArray<{
+    value: CapabilityStatus;
+    label: string;
+  }> = [
+    { value: "cv_presentation_gap", label: c.statusShortKnown },
+    { value: "skill_deficit", label: c.statusShortLearn },
+    { value: "undetermined", label: c.statusShortUnknown },
+  ];
+
+  // Render từng hàng yêu cầu chưa đạt trong danh sách gọn.
+  const renderGapRow = (req: MatchingRequirement) => {
+    const draft = getDraft(req.id);
+    const rec = recommendationByReqId.get(req.id);
+    const displayTitle = formatRequirementDisplay(req).title;
+    const isNoteOpen =
+      openNoteIds.has(req.id) || draft.userConfirmedContext.trim().length > 0;
+
+    return (
+      <article key={req.id} className={s.sgRow}>
+        <div className={s.sgRowMain}>
+          <div className={s.sgRowInfo}>
+            <div className={s.reqRowTitleRow}>
+              <h4 className={s.cardTitle}>{displayTitle}</h4>
+              {rec && (
+                <span
+                  className={`${s.badge} ${
+                    rec.generationStatus === "completed"
+                      ? s.toneSuccess
+                      : rec.generationStatus === "failed"
+                        ? s.toneDanger
+                        : s.toneNeutral
+                  }`}
+                >
+                  {GENERATION_STATUS_LABELS[rec.generationStatus]}
+                </span>
+              )}
+            </div>
+            <div className={s.sgRowMetaRow}>
+              <span className={s.mutedText}>
+                {REQUIREMENT_CATEGORY_LABELS[req.category]} ·{" "}
+                {IMPORTANCE_LABELS[req.importance]} ·{" "}
+                {jobMatchingContent.result.statusUnmetLabel}
+              </span>
+              <button
+                type="button"
+                className={s.sgNoteBtn}
+                disabled={isGeneratingBackground}
+                aria-expanded={isNoteOpen}
+                onClick={() => toggleNote(req.id)}
+              >
+                {isNoteOpen ? c.hideNoteLabel : c.addNoteLabel}
+              </button>
+            </div>
+          </div>
+
+          <div
+            className={s.sgPills}
+            role="group"
+            aria-label={`${c.capabilityLabel}: ${displayTitle}`}
+          >
+            {quickOptions.map((opt) => {
+              const active = draft.capabilityStatus === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={isGeneratingBackground}
+                  className={`${s.sgPill} ${active ? s.sgPillActive : ""}`}
+                  onClick={() =>
+                    updateDraft(req.id, { capabilityStatus: opt.value })
+                  }
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {isNoteOpen && (
+          <div className={s.field}>
+            <textarea
+              id={`sg-ctx-${req.id}`}
+              className={s.textareaSmall}
+              maxLength={2000}
+              disabled={isGeneratingBackground}
+              aria-label={`${c.contextLabel}: ${displayTitle}`}
+              placeholder={c.contextPlaceholder}
+              value={draft.userConfirmedContext}
+              onChange={(event) =>
+                updateDraft(req.id, {
+                  userConfirmedContext: event.target.value,
+                })
+              }
+            />
+          </div>
+        )}
+
+        {rec && (
+          <div className={s.sgRecWrap}>
+            {rec.profileEvidenceNote && (
+              <p className={s.mutedText}>
+                <strong>{c.profileNotePrefix}</strong>{" "}
+                {rec.profileEvidenceNote}
+              </p>
+            )}
+
+            {rec.generationStatus === "failed" && rec.errorMessage && (
+              <div role="alert" className={`${s.banner} ${s.toneDanger}`}>
+                <div className={s.bannerContent}>
+                  <AlertCircle size={16} aria-hidden="true" />
+                  <span>
+                    {c.itemFailedPrefix} {rec.errorMessage}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {rec.cvPresentationAdvice && (
+              <div className={s.evidenceItem}>
+                <div className={s.reqCardTop}>
+                  <strong>{c.cvAdviceTitle}</strong>
+                  <button
+                    type="button"
+                    className={s.copyBtn}
+                    onClick={() =>
+                      void handleCopyAdvice(
+                        req.id,
+                        rec.cvPresentationAdvice ?? "",
+                      )
+                    }
+                  >
+                    {copiedReqId === req.id ? (
+                      <Check size={13} aria-hidden="true" />
+                    ) : (
+                      <Copy size={13} aria-hidden="true" />
+                    )}
+                    {copiedReqId === req.id ? c.copiedAdvice : c.copyAdvice}
+                  </button>
+                </div>
+                <p className={s.bodyText}>{rec.cvPresentationAdvice}</p>
+              </div>
+            )}
+
+            {rec.learningPlanAdvice && (
+              <div className={s.evidenceItem}>
+                <strong>{c.learningAdviceTitle}</strong>
+                <p className={s.bodyText}>{rec.learningPlanAdvice}</p>
+              </div>
+            )}
+
+            {rec.links.length > 0 && (
+              <div>
+                <p className={s.label}>{c.linksTitle}</p>
+                <ul className={s.linkList}>
+                  {rec.links.map((link) => (
+                    <li key={link.id} className={s.linkItem}>
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={s.externalLink}
+                      >
+                        {link.title}
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      </a>
+                      <span className={s.mutedText}>
+                        {link.providerName}
+                        {link.relevanceNote ? ` · ${link.relevanceNote}` : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </article>
+    );
+  };
+
   return (
-    <div className={s.formStack}>
-      <div>
-        <p className={s.sectionLabel}>{c.sectionLabel}</p>
-        <h3 className={s.cardTitle}>{c.title}</h3>
-        <p className={s.mutedText}>{c.subtitle}</p>
+    <div className={s.createWrap}>
+      <div className={s.sgQuickBar}>
+        <div>
+          <h3 className={s.cardTitle}>{c.title}</h3>
+          <p className={s.mutedText}>{c.subtitle}</p>
+        </div>
+
+        {focusGaps.length > 0 && (
+          <div className={s.chipRow}>
+            <span className={s.mutedText}>{c.quickMarkLabel}</span>
+            <button
+              type="button"
+              className={s.btnSmall}
+              disabled={isGeneratingBackground}
+              onClick={() => handleBulkSelectFocus("cv_presentation_gap")}
+            >
+              {c.statusShortKnown}
+            </button>
+            <button
+              type="button"
+              className={s.btnSmall}
+              disabled={isGeneratingBackground}
+              onClick={() => handleBulkSelectFocus("skill_deficit")}
+            >
+              {c.statusShortLearn}
+            </button>
+          </div>
+        )}
       </div>
 
       <AiProgressBanner
@@ -199,192 +448,24 @@ export function SkillGapPanel({ detail }: SkillGapPanelProps) {
         description={q.backgroundRunningNotice}
       />
 
-      {detail.recommendations.length === 0 && !isGeneratingBackground && (
-        <p className={s.mutedText}>{c.emptyPromptHint}</p>
+      {focusGaps.length > 0 && (
+        <div className={s.reqGroup}>{focusGaps.map(renderGapRow)}</div>
       )}
 
-      <div className={s.reqList}>
-        {gapRequirements.map((req) => {
-          const draft = getDraft(req.id);
-          const rec = recommendationByReqId.get(req.id);
-
-          return (
-            <article key={req.id} className={s.card}>
-              <div className={s.reqCardTop}>
-                <div>
-                  <h4 className={s.cardTitle}>{req.displayLabel}</h4>
-                  <div className={s.chipRow}>
-                    <span className={s.tagChip}>
-                      {REQUIREMENT_CATEGORY_LABELS[req.category]}
-                    </span>
-                    <span className={`${s.badge} ${s.toneNeutral}`}>
-                      {IMPORTANCE_LABELS[req.importance]}
-                    </span>
-                    <span className={`${s.badge} ${s.toneWarning}`}>
-                      Đang đạt: {formatFulfillmentPercent(req.fulfillment)}
-                    </span>
-                  </div>
-                </div>
-
-                {rec && (
-                  <span
-                    className={`${s.badge} ${
-                      rec.generationStatus === "completed"
-                        ? s.toneSuccess
-                        : rec.generationStatus === "failed"
-                          ? s.toneDanger
-                          : s.toneNeutral
-                    }`}
-                  >
-                    {GENERATION_STATUS_LABELS[rec.generationStatus]}
-                  </span>
-                )}
-              </div>
-
-              {/* Nhóm 3 nút bấm một chạm chọn tình trạng năng lực (UC-JM-03) */}
-              <div className={s.field}>
-                <span className={s.label}>{c.capabilityLabel}</span>
-                <div
-                  className={s.segmentedGroup}
-                  role="group"
-                  aria-label={`${c.capabilityLabel}: ${req.displayLabel}`}
-                >
-                  {CAPABILITY_STATUS_OPTIONS.map((opt) => {
-                    const active = draft.capabilityStatus === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        aria-pressed={active}
-                        disabled={isGeneratingBackground}
-                        className={`${s.segmentedBtn} ${
-                          active ? s.segmentedBtnActive : ""
-                        }`}
-                        onClick={() =>
-                          updateDraft(req.id, { capabilityStatus: opt.value })
-                        }
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className={s.field}>
-                <label className={s.label} htmlFor={`sg-ctx-${req.id}`}>
-                  {c.contextLabel}
-                </label>
-                <textarea
-                  id={`sg-ctx-${req.id}`}
-                  className={s.textareaSmall}
-                  maxLength={2000}
-                  disabled={isGeneratingBackground}
-                  placeholder={c.contextPlaceholder}
-                  value={draft.userConfirmedContext}
-                  onChange={(event) =>
-                    updateDraft(req.id, {
-                      userConfirmedContext: event.target.value,
-                    })
-                  }
-                />
-                <span className={s.mutedText}>
-                  {draft.userConfirmedContext.length} / 2000
-                </span>
-              </div>
-
-              {rec && (
-                <div className={s.formStack}>
-                  {rec.profileEvidenceNote && (
-                    <p className={s.mutedText}>
-                      <strong>{c.profileNotePrefix}</strong>{" "}
-                      {rec.profileEvidenceNote}
-                    </p>
-                  )}
-
-                  {rec.generationStatus === "failed" && rec.errorMessage && (
-                    <div role="alert" className={`${s.banner} ${s.toneDanger}`}>
-                      <div className={s.bannerContent}>
-                        <AlertCircle size={18} aria-hidden="true" />
-                        <span>
-                          {c.itemFailedPrefix} {rec.errorMessage}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {rec.cvPresentationAdvice && (
-                    <div className={s.evidenceItem}>
-                      <div className={s.reqCardTop}>
-                        <strong>{c.cvAdviceTitle}</strong>
-                        <button
-                          type="button"
-                          className={s.copyBtn}
-                          onClick={() =>
-                            void handleCopyAdvice(
-                              req.id,
-                              rec.cvPresentationAdvice ?? "",
-                            )
-                          }
-                        >
-                          {copiedReqId === req.id ? (
-                            <Check size={13} aria-hidden="true" />
-                          ) : (
-                            <Copy size={13} aria-hidden="true" />
-                          )}
-                          {copiedReqId === req.id ? c.copiedAdvice : c.copyAdvice}
-                        </button>
-                      </div>
-                      <p className={s.bodyText}>{rec.cvPresentationAdvice}</p>
-                    </div>
-                  )}
-
-                  {rec.learningPlanAdvice && (
-                    <div className={s.evidenceItem}>
-                      <strong>{c.learningAdviceTitle}</strong>
-                      <p className={s.bodyText}>{rec.learningPlanAdvice}</p>
-                    </div>
-                  )}
-
-                  {rec.links.length > 0 && (
-                    <div>
-                      <p className={s.label}>{c.linksTitle}</p>
-                      <ul className={s.linkList}>
-                        {rec.links.map((link) => (
-                          <li key={link.id} className={s.linkItem}>
-                            <a
-                              href={link.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={s.externalLink}
-                            >
-                              {link.title}
-                              <ArrowUpRight size={15} aria-hidden="true" />
-                            </a>
-                            <span className={s.mutedText}>
-                              {link.providerName}
-                              {link.relevanceNote
-                                ? ` · ${link.relevanceNote}`
-                                : ""}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
-            </article>
-          );
-        })}
-      </div>
+      {legacyGaps.length > 0 && (
+        <details className={s.scoringDetails}>
+          <summary className={s.scoringSummary}>
+            {c.legacyGroupTitle} ({legacyGaps.length})
+          </summary>
+          <div className={s.reqGroupList}>{legacyGaps.map(renderGapRow)}</div>
+        </details>
+      )}
 
       {/* Thanh hành động dính ở cuối danh sách (chỉ giữ duy nhất 1 CTA nhiệt trên màn hình JM-F04) */}
       <div className={s.stickyActionBar}>
         <div className={s.fileCardText}>
           <span className={s.bodyText}>
-            Đã phân loại <strong>{classifiedCount}</strong>/
-            {gapRequirements.length} mục
+            Đã phân loại <strong>{classifiedCount}</strong>/{focusGaps.length} mục
           </span>
           {failedCount > 0 && (
             <span className={s.inlineErrorText}>

@@ -24,9 +24,25 @@ export function AppShellColumns({ children }: { children: ReactNode }) {
   return <div className={s.columns}>{children}</div>;
 }
 
-// Cột danh sách (320px–420px) theo đặc tả App Shell trong ui_context.md.
-export function AppShellList({ children }: { children: ReactNode }) {
-  return <section className={s.listColumn}>{children}</section>;
+// Cột danh sách (320px–420px) theo đặc tả App Shell trong `ui_context.md`.
+// Hỗ trợ thu gọn mượt bằng CSS (`collapsed`), đồng thời gắn `aria-hidden` và `inert` để
+// trình đọc màn hình/phím Tab không nhảy vào các nút đang bị ẩn ngoài vùng nhìn.
+export function AppShellList({
+  collapsed = false,
+  children,
+}: {
+  collapsed?: boolean; // True khi người dùng bấm nút thu gọn lịch sử để mở rộng vùng đọc bằng chứng.
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className={`${s.listColumn} ${collapsed ? s.listColumnCollapsed : ""}`}
+      aria-hidden={collapsed || undefined}
+      inert={collapsed || undefined}
+    >
+      <div className={s.listColumnInner}>{children}</div>
+    </section>
+  );
 }
 
 // Cột chi tiết chiếm phần không gian còn lại bên phải cột danh sách.

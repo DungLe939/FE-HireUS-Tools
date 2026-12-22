@@ -113,6 +113,7 @@ export interface MatchingRequirement {
   id: string;
   category: RequirementCategory;
   displayLabel: string;
+  requirementDescription?: string | null;
   logicOperator: DbLogicOperator;
   importance: ImportanceLevel;
   jdSection: string | null;
@@ -203,8 +204,12 @@ export interface AnalysisDetailResponse {
   cvSnapshot: {
     id: string;
     sourceType: "system_cv" | "uploaded_pdf";
+    // ID tệp CV PDF gốc trong bảng uploaded_cvs (nếu có) để mở xem trực tiếp trên trình duyệt.
+    uploadedCvId?: string | null;
     title: string;
     specialization: string | null;
+    // Toàn văn CV trích xuất tại thời điểm phân tích để đối chiếu và tô sáng bằng chứng.
+    rawText?: string;
     createdAt: string;
   };
   jobDescription: {

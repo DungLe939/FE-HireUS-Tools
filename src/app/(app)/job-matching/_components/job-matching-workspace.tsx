@@ -42,6 +42,14 @@ import {
   listUploadedCvs,
 } from "../_lib/job-matching-api";
 import {
+  prefetchAnalysisDetail,
+  readCachedDetail,
+  readCachedWorkspace,
+  upsertCachedSavedCv,
+  writeCachedDetail,
+  writeCachedWorkspace,
+} from "../_lib/job-matching-cache";
+import {
   type AnalysisDetailResponse,
   type AnalysisStatus,
   type AnalysisSummaryItem,
@@ -49,6 +57,7 @@ import {
   type UploadedCvItem,
   type UploadedCvResponse,
 } from "../_lib/job-matching-types";
+import { isLowSignalLegacyRequirement } from "../_lib/requirement-display";
 import styles from "../job-matching.module.css";
 import { AiProgressBanner } from "./ai-progress-banner";
 import { AnalysisCreateForm } from "./analysis-create-form";
@@ -61,6 +70,7 @@ type HistoryFilterKey =
 interface JobMatchingWorkspaceProps {
   initialAnalysisId?: string | null;
   initialTab?: DetailTabKey | null;
+  cacheUserKey?: string | null;
 }
 
 // Ánh xạ nhóm màu semantic từ Backend sang lớp CSS tương ứng.
@@ -166,6 +176,7 @@ function resolveTargetTab(
 export function JobMatchingWorkspace({
   initialAnalysisId = null,
   initialTab = null,
+  cacheUserKey = null,
 }: JobMatchingWorkspaceProps) {
   const {
     tasks,
@@ -191,7 +202,10 @@ export function JobMatchingWorkspace({
   const [historyFilter, setHistoryFilter] = useState<HistoryFilterKey>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   // Cho phép thu gọn cột Lịch sử bên trái để mở rộng tối đa vùng xem kết quả đối chiếu.
-  const [historyCollapsed, setHistoryCollapsed] = useState<boolean>(false);
+  // Mở sẵn ở màn rộng khi tạo mới, và tự thu gọn ngay nếu đang mở thẳng một phiên chi tiết qua URL.
+  const [historyCollapsed, setHistoryCollapsed] = useState<boolean>(
+    Boolean(initialAnalysisId),
+  );
 
   const [mode, setMode] = useState<"create" | "detail" | "pendingTask">(
     initialAnalysisId ? "detail" : "create",
@@ -219,13 +233,15 @@ export function JobMatchingWorkspace({
   const detailTopRef = useRef<HTMLDivElement | null>(null);
   const modeRef = useRef(mode);
   const selectedIdRef = useRef(selectedId);
+  const selectedDetailRef = useRef(selectedDetail);
   const selectedPendingTaskIdRef = useRef(selectedPendingTaskId);
 
   useEffect(() => {
     modeRef.current = mode;
     selectedIdRef.current = selectedId;
+    selectedDetailRef.current = selectedDetail;
     selectedPendingTaskIdRef.current = selectedPendingTaskId;
-  }, [mode, selectedId, selectedPendingTaskId]);
+  }, [mode, selectedDetail, selectedId, selectedPendingTaskId]);
 
   // Cuộn mượt tới cột chi tiết trên màn hình hẹp (mobile/tablet) khi đổi phiên hoặc tạo mới.
   const scrollToDetailOnMobile = useCallback(() => {
@@ -254,7 +270,7 @@ export function JobMatchingWorkspace({
     });
   }, []);
 
-  // Mở chi tiết một phiên từ lịch sử bên trái hoặc từ nút Toast (JM-F05 -> GET /analyses/:id).
+  // Mở chi tiết một phiên từ lịch sử bên trái hoặc từ nút Toast (ưu tiên hiển thị ngay từ SWR cache nếu có).
   const handleSelectAnalysis = useCallback(
     async (analysisId: string, preferredTab?: DetailTabKey | null) => {
       activeDetailRequestRef.current = analysisId;
@@ -271,24 +287,54 @@ export function JobMatchingWorkspace({
         setSelectedDetail(ephemeral);
         setLoadingDetail(false);
         setActiveTab("result");
+        if (ephemeral.status === "matched") {
+          setHistoryCollapsed(true);
+        }
         return;
       }
 
-      setLoadingDetail(true);
       syncUrlWithAnalysis(analysisId, preferredTab ?? null);
+
+      const cachedDetail = readCachedDetail(cacheUserKey, analysisId);
+      if (cachedDetail) {
+        setSelectedDetail(cachedDetail);
+        setLoadingDetail(false);
+        setActiveTab(resolveTargetTab(cachedDetail, preferredTab));
+        if (cachedDetail.status === "matched") {
+          setHistoryCollapsed(true);
+        }
+      } else {
+        setLoadingDetail(true);
+      }
 
       try {
         const detail = await getAnalysisDetail(analysisId);
+        writeCachedDetail(cacheUserKey, detail);
         if (activeDetailRequestRef.current !== analysisId) return;
-        setSelectedDetail(detail);
-        setActiveTab(resolveTargetTab(detail, preferredTab));
+
+        // Chỉ cập nhật lại React state nếu chưa có cache hoặc dữ liệu từ DB đã thay đổi.
+        const shouldApplyUpdate =
+          !cachedDetail ||
+          detail.updatedAt !== cachedDetail.updatedAt ||
+          detail.status !== cachedDetail.status ||
+          detail.recommendations.length !== cachedDetail.recommendations.length;
+
+        if (shouldApplyUpdate) {
+          setSelectedDetail(detail);
+          setActiveTab(resolveTargetTab(detail, preferredTab));
+          if (detail.status === "matched") {
+            setHistoryCollapsed(true);
+          }
+        }
         upsertHistorySummary(detail);
       } catch (error) {
         if (activeDetailRequestRef.current !== analysisId) return;
         const formatted = formatJobMatchingError(error);
-        setSelectedDetail(null);
-        setDetailError(formatted.message);
-        setDetailAuthError(formatted.isAuthError);
+        if (!cachedDetail) {
+          setSelectedDetail(null);
+          setDetailError(formatted.message);
+          setDetailAuthError(formatted.isAuthError);
+        }
         if (formatted.isAuthError) {
           setAuthNotice(true);
         }
@@ -298,7 +344,12 @@ export function JobMatchingWorkspace({
         }
       }
     },
-    [scrollToDetailOnMobile, upsertHistorySummary, getEphemeralDetail],
+    [
+      cacheUserKey,
+      getEphemeralDetail,
+      scrollToDetailOnMobile,
+      upsertHistorySummary,
+    ],
   );
 
   // Đăng ký trình mở phiên cho Toast dock để bấm nút trên Toast chuyển ngay tab/phiên khi đang ở đây.
@@ -311,10 +362,11 @@ export function JobMatchingWorkspace({
     };
   }, [registerWorkspaceOpener, handleSelectAnalysis]);
 
-  // Lắng nghe sự kiện hoàn tất từ các tác vụ chạy nền để đồng bộ tức thì cột trái và cột chi tiết.
+  // Lắng nghe sự kiện hoàn tất từ các tác vụ chạy nền để đồng bộ tức thì cột trái, cột chi tiết và lớp cache.
   useEffect(() => {
     return subscribeTaskCompletion((event) => {
       if (event.detail) {
+        writeCachedDetail(cacheUserKey, event.detail);
         upsertHistorySummary(event.detail);
 
         const isViewingThisPendingTask =
@@ -343,6 +395,13 @@ export function JobMatchingWorkspace({
       }
 
       if (event.kind === "skillGap" && event.recommendations) {
+        const cached = readCachedDetail(cacheUserKey, event.analysisId);
+        if (cached) {
+          writeCachedDetail(cacheUserKey, {
+            ...cached,
+            recommendations: event.recommendations,
+          });
+        }
         if (selectedIdRef.current === event.analysisId) {
           setSelectedDetail((prev) =>
             prev
@@ -355,16 +414,55 @@ export function JobMatchingWorkspace({
         }
       }
     });
-  }, [subscribeTaskCompletion, upsertHistorySummary]);
+  }, [cacheUserKey, subscribeTaskCompletion, upsertHistorySummary]);
 
-  // Nạp lịch sử phân tích, kho CV và mở sẵn chi tiết nếu URL có tham số ?id= (và ?tab=).
+  // Nạp lịch sử phân tích, kho CV và mở sẵn chi tiết nếu URL có tham số ?id=; ưu tiên đổ SWR cache tức thì trước khi làm mới nền.
   useEffect(() => {
     let cancelled = false;
 
     async function loadInitialWorkspace() {
+      // Đợi microtask sau hydration để đọc an toàn sessionStorage mà không lệch HTML SSR.
+      await Promise.resolve();
+      if (cancelled) return;
+
+      const ephemeralSummaries = listEphemeralDetails().map(toAnalysisSummary);
+      const ephemeralIds = new Set(ephemeralSummaries.map((s) => s.id));
       const initialEphemeral = initialAnalysisId
         ? getEphemeralDetail(initialAnalysisId)
         : undefined;
+
+      const cachedWorkspace = readCachedWorkspace(cacheUserKey);
+      if (cachedWorkspace.hasSnapshot) {
+        setHistory([
+          ...ephemeralSummaries,
+          ...cachedWorkspace.history.filter(
+            (item) => !ephemeralIds.has(item.id),
+          ),
+        ]);
+        setSavedCvs(cachedWorkspace.savedCvs);
+        setLoadingList(false);
+        setListError(null);
+      }
+
+      const cachedInitialDetail =
+        initialAnalysisId && !initialEphemeral
+          ? readCachedDetail(cacheUserKey, initialAnalysisId)
+          : null;
+      if (cachedInitialDetail && activeDetailRequestRef.current === initialAnalysisId) {
+        setSelectedDetail(cachedInitialDetail);
+        setActiveTab(resolveTargetTab(cachedInitialDetail, initialTab));
+        setLoadingDetail(false);
+        setDetailError(null);
+        if (cachedInitialDetail.status === "matched") {
+          setHistoryCollapsed(true);
+        }
+      } else if (initialEphemeral && activeDetailRequestRef.current === initialAnalysisId) {
+        setSelectedDetail(initialEphemeral);
+        setActiveTab(resolveTargetTab(initialEphemeral, initialTab));
+        setLoadingDetail(false);
+        setDetailError(null);
+      }
+
       const listPromise = Promise.all([listAnalyses(50, 0), listUploadedCvs()]);
       const detailPromise =
         initialAnalysisId && !initialEphemeral
@@ -374,22 +472,25 @@ export function JobMatchingWorkspace({
       try {
         const [analysesRes, cvsRes] = await listPromise;
         if (!cancelled) {
-          const ephemeralSummaries =
-            listEphemeralDetails().map(toAnalysisSummary);
-          const ephemeralIds = new Set(ephemeralSummaries.map((s) => s.id));
-          setHistory([
-            ...ephemeralSummaries,
-            ...analysesRes.items.filter((item) => !ephemeralIds.has(item.id)),
-          ]);
+          const freshEphem = listEphemeralDetails().map(toAnalysisSummary);
+          const freshEphemIds = new Set(freshEphem.map((s) => s.id));
+          const mergedHistory = [
+            ...freshEphem,
+            ...analysesRes.items.filter((item) => !freshEphemIds.has(item.id)),
+          ];
+          setHistory(mergedHistory);
           setSavedCvs(cvsRes.items);
           setListError(null);
           setListAuthError(false);
+          writeCachedWorkspace(cacheUserKey, mergedHistory, cvsRes.items);
         }
       } catch (error) {
         if (!cancelled) {
           const formatted = formatJobMatchingError(error);
-          setListError(formatted.message);
-          setListAuthError(formatted.isAuthError);
+          if (!cachedWorkspace.hasSnapshot) {
+            setListError(formatted.message);
+            setListAuthError(formatted.isAuthError);
+          }
           if (formatted.isAuthError) {
             setAuthNotice(true);
           }
@@ -400,24 +501,25 @@ export function JobMatchingWorkspace({
         }
       }
 
-      if (initialAnalysisId) {
+      if (initialAnalysisId && !initialEphemeral) {
         try {
           const detail = await detailPromise;
-          if (
-            !cancelled &&
-            detail &&
-            activeDetailRequestRef.current === initialAnalysisId
-          ) {
-            setSelectedDetail(detail);
-            setActiveTab(resolveTargetTab(detail, initialTab));
-            setDetailError(null);
+          if (!cancelled && detail) {
+            writeCachedDetail(cacheUserKey, detail);
+            if (activeDetailRequestRef.current === initialAnalysisId) {
+              setSelectedDetail(detail);
+              setActiveTab(resolveTargetTab(detail, initialTab));
+              setDetailError(null);
+            }
           }
         } catch (error) {
           if (!cancelled && activeDetailRequestRef.current === initialAnalysisId) {
             const formatted = formatJobMatchingError(error);
-            setSelectedDetail(null);
-            setDetailError(formatted.message);
-            setDetailAuthError(formatted.isAuthError);
+            if (!cachedInitialDetail) {
+              setSelectedDetail(null);
+              setDetailError(formatted.message);
+              setDetailAuthError(formatted.isAuthError);
+            }
             if (formatted.isAuthError) {
               setAuthNotice(true);
             }
@@ -435,7 +537,36 @@ export function JobMatchingWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [initialAnalysisId, initialTab, getEphemeralDetail, listEphemeralDetails]);
+  }, [
+    cacheUserKey,
+    initialAnalysisId,
+    initialTab,
+    getEphemeralDetail,
+    listEphemeralDetails,
+  ]);
+
+  // Sau khi có danh sách lịch sử, prefetch âm thầm 3 phiên matched mới nhất sau 350ms để bấm mở không bị chờ DB.
+  useEffect(() => {
+    if (!cacheUserKey || history.length === 0) return;
+    const candidates = history
+      .filter(
+        (item) =>
+          item.persisted !== false &&
+          item.status === "matched" &&
+          !readCachedDetail(cacheUserKey, item.id),
+      )
+      .slice(0, 3)
+      .map((item) => item.id);
+    if (candidates.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      for (const id of candidates) {
+        void prefetchAnalysisDetail(cacheUserKey, id);
+      }
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [cacheUserKey, history]);
 
   // Tự động thăm dò lại mỗi 3 giây nếu sau khi F5 vẫn còn phiên phía máy chủ ở trạng thái extracting/matching.
   const hasServerProcessingItems =
@@ -470,6 +601,7 @@ export function JobMatchingWorkspace({
             !getEphemeralDetail(currentSelected)
           ) {
             const detail = await getAnalysisDetail(currentSelected);
+            writeCachedDetail(cacheUserKey, detail);
             if (!cancelled && selectedIdRef.current === currentSelected) {
               setSelectedDetail(detail);
               setActiveTab((prevTab) =>
@@ -487,7 +619,7 @@ export function JobMatchingWorkspace({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [hasServerProcessingItems, getEphemeralDetail]);
+  }, [cacheUserKey, hasServerProcessingItems, getEphemeralDetail]);
 
   // Tải lại danh sách lịch sử và kho CV khi người dùng bấm nút Thử lại.
   async function handleReloadList() {
@@ -501,6 +633,7 @@ export function JobMatchingWorkspace({
       ]);
       setHistory(analysesRes.items);
       setSavedCvs(cvsRes.items);
+      writeCachedWorkspace(cacheUserKey, analysesRes.items, cvsRes.items);
     } catch (error) {
       const formatted = formatJobMatchingError(error);
       setListError(formatted.message);
@@ -539,8 +672,9 @@ export function JobMatchingWorkspace({
     scrollToDetailOnMobile();
   }
 
-  // Khi tải lên kho CV thành công, đưa CV vừa lưu vào danh sách chọn nhanh.
+  // Khi tải lên kho CV thành công, đưa CV vừa lưu vào danh sách chọn nhanh và cập nhật SWR cache.
   function handleCvUploaded(uploaded: UploadedCvResponse) {
+    upsertCachedSavedCv(cacheUserKey, uploaded);
     setSavedCvs((prev) => {
       const rest = prev.filter((item) => item.id !== uploaded.id);
       return [
@@ -656,7 +790,15 @@ export function JobMatchingWorkspace({
       : null;
 
   const isMatched = selectedDetail?.status === "matched";
+  // Đếm các mục chưa đạt thuộc nhóm trọng tâm để khớp nhất quán với số hiển thị ở tab Kết quả và Hướng cải thiện.
   const gapCount = selectedDetail
+    ? selectedDetail.requirements.filter(
+        (r) =>
+          (r.fulfillment === null || r.fulfillment < 1) &&
+          !isLowSignalLegacyRequirement(r),
+      ).length
+    : 0;
+  const totalGapCount = selectedDetail
     ? selectedDetail.requirements.filter(
         (r) => r.fulfillment === null || r.fulfillment < 1,
       ).length
@@ -671,7 +813,7 @@ export function JobMatchingWorkspace({
         (item.status === "extracting" || item.status === "matching"),
     ).length;
 
-  // Tính chỉ số bước hiện tại (0..2) cho thanh hành trình 3 bước.
+  // Chỉ giữ thanh hành trình khi đang ở màn hình tiến trình chạy nền hoặc phiên lỗi/lịch sử chưa chấm.
   const currentStepIndex =
     mode === "create" || mode === "pendingTask"
       ? 0
@@ -679,26 +821,30 @@ export function JobMatchingWorkspace({
         ? 2
         : 1;
 
+  const showStepper =
+    mode === "pendingTask" ||
+    (mode === "detail" && Boolean(selectedDetail) && !isMatched);
+
   return (
     <AppShellColumns>
-      {/* Cột danh sách tiến trình đang chạy & lịch sử phiên (JM-F05) bên trái, có thể thu gọn để mở rộng vùng xem kết quả */}
-      {!historyCollapsed && (
-        <AppShellList>
-          <div className={styles.listHeader}>
-            <div className={styles.listHeaderTop}>
-              <span className={styles.sectionLabel}>
-                {jobMatchingContent.historySectionLabel}
-              </span>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                aria-label={jobMatchingContent.collapseHistoryLabel}
-                title={jobMatchingContent.collapseHistoryLabel}
-                onClick={() => setHistoryCollapsed(true)}
-              >
-                <PanelLeftClose size={16} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
+      {/* Luôn giữ AppShellList gắn trong DOM để hiệu ứng trượt đóng/mở diễn ra mượt mà. */}
+      <AppShellList collapsed={historyCollapsed}>
+        <div className={styles.listHeader}>
+          <div className={styles.listHeaderTop}>
+            <span className={styles.sectionLabel}>
+              {jobMatchingContent.historySectionLabel}
+            </span>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-expanded={!historyCollapsed}
+              aria-label={jobMatchingContent.collapseHistoryLabel}
+              title={jobMatchingContent.collapseHistoryLabel}
+              onClick={() => setHistoryCollapsed(true)}
+            >
+              <PanelLeftClose size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
           <div className={styles.listTopRow}>
             <h1 className={styles.listTitle}>
               {jobMatchingContent.historyTitle}
@@ -753,26 +899,33 @@ export function JobMatchingWorkspace({
           )}
         </div>
 
-        {/* Bộ lọc trạng thái lịch sử kèm số lượng thực tế */}
+        {/* Chỉ hiển thị bộ lọc trạng thái nào có dữ liệu (luôn giữ Tất cả) để bớt rối */}
         <div
           className={styles.chipRow}
           role="group"
           aria-label="Lọc lịch sử theo trạng thái"
         >
-          {jobMatchingContent.historyFilters.map((filterItem) => {
-            const active = historyFilter === filterItem.key;
-            return (
-              <button
-                key={filterItem.key}
-                type="button"
-                aria-pressed={active}
-                className={`${styles.chip} ${active ? styles.chipActive : ""}`}
-                onClick={() => setHistoryFilter(filterItem.key)}
-              >
-                {filterItem.label} ({filterCounts[filterItem.key]})
-              </button>
-            );
-          })}
+          {jobMatchingContent.historyFilters
+            .filter(
+              (filterItem) =>
+                filterItem.key === "all" ||
+                filterCounts[filterItem.key] > 0 ||
+                historyFilter === filterItem.key,
+            )
+            .map((filterItem) => {
+              const active = historyFilter === filterItem.key;
+              return (
+                <button
+                  key={filterItem.key}
+                  type="button"
+                  aria-pressed={active}
+                  className={`${styles.chip} ${active ? styles.chipActive : ""}`}
+                  onClick={() => setHistoryFilter(filterItem.key)}
+                >
+                  {filterItem.label} ({filterCounts[filterItem.key]})
+                </button>
+              );
+            })}
         </div>
 
         {/* Trạng thái đang tải / lỗi / danh sách tiến trình + lịch sử */}
@@ -959,6 +1112,16 @@ export function JobMatchingWorkspace({
                     .filter(Boolean)
                     .join(" ")}
                   onClick={() => void handleSelectAnalysis(item.id)}
+                  onMouseEnter={() => {
+                    if (item.persisted !== false) {
+                      void prefetchAnalysisDetail(cacheUserKey, item.id);
+                    }
+                  }}
+                  onFocus={() => {
+                    if (item.persisted !== false) {
+                      void prefetchAnalysisDetail(cacheUserKey, item.id);
+                    }
+                  }}
                   aria-current={isActive ? "true" : undefined}
                 >
                   <div className={styles.historyRowTop}>
@@ -1050,8 +1213,7 @@ export function JobMatchingWorkspace({
             })}
           </div>
         )}
-        </AppShellList>
-      )}
+      </AppShellList>
 
       {/* Cột chi tiết bên phải: Form tạo mới / Tiến trình đang chạy / các tab chi tiết phiên */}
       <AppShellDetail>
@@ -1060,71 +1222,61 @@ export function JobMatchingWorkspace({
           ref={detailTopRef}
           className={styles.formStack}
         >
-          {/* Thanh điều khiển đóng/mở cột lịch sử kết hợp thanh hành trình 3 bước */}
-          <div className={styles.detailTopBar}>
-            <button
-              type="button"
-              className={styles.toggleHistoryBtn}
-              aria-expanded={!historyCollapsed}
-              onClick={() => setHistoryCollapsed((prev) => !prev)}
-            >
-              {historyCollapsed ? (
-                <>
-                  <PanelLeftOpen
-                    size={16}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {jobMatchingContent.expandHistoryLabel} (
-                    {localCreateTasks.length + history.length})
-                  </span>
-                  {totalProcessingCount > 0 && (
-                    <span className={`${styles.badge} ${styles.toneWarning}`}>
-                      <Loader2
-                        size={12}
-                        className={styles.spinner}
-                        aria-hidden="true"
-                      />
-                      {totalProcessingCount}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <>
-                  <PanelLeftClose
-                    size={16}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span>{jobMatchingContent.collapseHistoryLabel}</span>
-                </>
-              )}
-            </button>
-
-            <nav className={styles.stepper} aria-label="Tiến trình phân tích">
-              {jobMatchingContent.stepperSteps.map((stepLabel, idx) => {
-                const isDone = idx < currentStepIndex;
-                const isCurrent = idx === currentStepIndex;
-                return (
-                  <span
-                    key={stepLabel}
-                    aria-current={isCurrent ? "step" : undefined}
-                    className={[
-                      styles.stepItem,
-                      isDone ? styles.stepDone : "",
-                      isCurrent ? styles.stepCurrent : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
+          {/* Khi đã chấm điểm xong thì dùng thanh đầu trang 1 dòng gọn bên dưới; chỉ hiện thanh trên khi đang tạo/chạy/lỗi */}
+          {!(mode === "detail" && isMatched && selectedDetail) &&
+            (historyCollapsed || showStepper) && (
+              <div className={styles.detailTopBar}>
+                {historyCollapsed && (
+                  <button
+                    type="button"
+                    className={`${styles.iconBtn} ${styles.iconBtnRel}`}
+                    aria-expanded={!historyCollapsed}
+                    aria-label={jobMatchingContent.expandHistoryLabel}
+                    title={`${jobMatchingContent.expandHistoryLabel} (${localCreateTasks.length + history.length})`}
+                    onClick={() => setHistoryCollapsed(false)}
                   >
-                    {isDone && <Check size={12} aria-hidden="true" />}
-                    {stepLabel}
-                  </span>
-                );
-              })}
-            </nav>
-          </div>
+                    <PanelLeftOpen
+                      size={16}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    {totalProcessingCount > 0 && (
+                      <span className={styles.iconBtnBadge}>
+                        {totalProcessingCount}
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                {showStepper && (
+                  <nav
+                    className={styles.stepper}
+                    aria-label="Tiến trình phân tích"
+                  >
+                    {jobMatchingContent.stepperSteps.map((stepLabel, idx) => {
+                      const isDone = idx < currentStepIndex;
+                      const isCurrent = idx === currentStepIndex;
+                      return (
+                        <span
+                          key={stepLabel}
+                          aria-current={isCurrent ? "step" : undefined}
+                          className={[
+                            styles.stepItem,
+                            isDone ? styles.stepDone : "",
+                            isCurrent ? styles.stepCurrent : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                        >
+                          {isDone && <Check size={12} aria-hidden="true" />}
+                          {stepLabel}
+                        </span>
+                      );
+                    })}
+                  </nav>
+                )}
+              </div>
+            )}
 
           {authNotice && (
             <div
@@ -1211,7 +1363,7 @@ export function JobMatchingWorkspace({
               onTaskQueued={handleSelectPendingTask}
               onAuthError={() => setAuthNotice(true)}
             />
-          ) : loadingDetail ? (
+          ) : loadingDetail && !selectedDetail ? (
             <div className={styles.formStack}>
               <p className={styles.mutedText}>
                 {jobMatchingContent.loadingDetail}
@@ -1256,103 +1408,139 @@ export function JobMatchingWorkspace({
               </div>
             </div>
           ) : (
-            <div className={styles.formStack}>
-              {/* Phần đầu chi tiết phiên */}
-              <div className={styles.detailHeader}>
-                <div className={styles.detailHeaderMeta}>
-                  <span className={styles.sectionLabel}>
-                    KB {selectedDetail.kbVersion} ·{" "}
-                    {formatDateTimeVi(selectedDetail.updatedAt)}
-                  </span>
-                  <h2 className={styles.detailTitle}>
-                    {selectedDetail.jobDescription.title ||
-                      jobMatchingContent.untitledJob}
-                  </h2>
-                  <p className={styles.mutedText}>
-                    {selectedDetail.jobDescription.company
-                      ? `${selectedDetail.jobDescription.company} · `
-                      : ""}
-                    CV: {selectedDetail.cvSnapshot.title}
-                  </p>
-                </div>
-
-                <div className={styles.actionRow}>
-                  <span
-                    className={`${styles.badge} ${getToneClass(
-                      ANALYSIS_STATUS_LABELS[selectedDetail.status].tone,
-                    )}`}
-                  >
-                    {getActiveTaskForAnalysis(selectedDetail.id)?.stageLabel ??
-                      ANALYSIS_STATUS_LABELS[selectedDetail.status].label}
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.btnSecondary}
-                    onClick={handleOpenCreateMode}
-                  >
-                    <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-                    {jobMatchingContent.newAnalysisButton}
-                  </button>
-                </div>
-              </div>
-
-              {selectedDetail.persisted === false && (
+            <div
+              className={`${styles.formStack} ${
+                loadingDetail ? styles.subtleRefreshing : ""
+              }`}
+            >
+              {loadingDetail && (
                 <div
+                  className={styles.subtleLoadingBar}
                   role="status"
-                  className={`${styles.banner} ${styles.toneNeutral}`}
-                >
-                  <div className={styles.bannerContent}>
-                    <Shield size={18} strokeWidth={1.75} aria-hidden="true" />
-                    <span>{jobMatchingContent.ephemeralBanner}</span>
-                  </div>
-                </div>
+                  aria-label={jobMatchingContent.loadingDetail}
+                />
               )}
-
               {isMatched ? (
                 <>
-                  {/* Thanh chuyển 2 tab (Kết quả đối chiếu & Hướng cải thiện) khi phiên đã chấm điểm */}
-                  <div
-                    className={styles.tabs}
-                    role="tablist"
-                    aria-label="Các bước phân tích"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === "result"}
-                      className={`${styles.tabBtn} ${
-                        activeTab === "result" ? styles.tabBtnActive : ""
-                      }`}
-                      onClick={() => setActiveTab("result")}
-                    >
-                      <CheckCircle2
-                        size={16}
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      {jobMatchingContent.tabs.result}
-                      {selectedDetail.result
-                        ? ` · ${selectedDetail.result.finalScore}%`
-                        : ""}
-                    </button>
+                  {/* Thanh đầu trang 1 dòng gọn cho phiên đã chấm điểm: nút mở lịch sử + tiêu đề + tab + nút Mới */}
+                  <header className={styles.compactDetailBar}>
+                    <div className={styles.compactTitleWrap}>
+                      {historyCollapsed && (
+                        <button
+                          type="button"
+                          className={`${styles.iconBtn} ${styles.iconBtnRel}`}
+                          aria-expanded={!historyCollapsed}
+                          aria-label={jobMatchingContent.expandHistoryLabel}
+                          title={`${jobMatchingContent.expandHistoryLabel} (${localCreateTasks.length + history.length})`}
+                          onClick={() => setHistoryCollapsed(false)}
+                        >
+                          <PanelLeftOpen
+                            size={16}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          {totalProcessingCount > 0 && (
+                            <span className={styles.iconBtnBadge}>
+                              {totalProcessingCount}
+                            </span>
+                          )}
+                        </button>
+                      )}
+                      <div className={styles.compactTitleText}>
+                        <h2
+                          className={styles.compactTitle}
+                          title={`${selectedDetail.jobDescription.title || jobMatchingContent.untitledJob}${selectedDetail.jobDescription.company ? ` · ${selectedDetail.jobDescription.company}` : ""} · CV: ${selectedDetail.cvSnapshot.title} · ${formatDateTimeVi(selectedDetail.updatedAt)}`}
+                        >
+                          {selectedDetail.jobDescription.title ||
+                            jobMatchingContent.untitledJob}
+                          {selectedDetail.jobDescription.company
+                            ? ` · ${selectedDetail.jobDescription.company}`
+                            : ""}
+                        </h2>
+                        <span className={styles.compactSubtitle}>
+                          CV: {selectedDetail.cvSnapshot.title} ·{" "}
+                          {formatDateTimeVi(selectedDetail.updatedAt)}
+                        </span>
+                      </div>
+                    </div>
 
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === "skillGap"}
-                      className={`${styles.tabBtn} ${
-                        activeTab === "skillGap" ? styles.tabBtnActive : ""
-                      }`}
-                      onClick={() => setActiveTab("skillGap")}
+                    <div
+                      className={styles.compactTabs}
+                      role="tablist"
+                      aria-label="Các bước phân tích"
                     >
-                      <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
-                      {jobMatchingContent.tabs.skillGap} ({gapCount})
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === "result"}
+                        className={`${styles.tabBtn} ${
+                          activeTab === "result" ? styles.tabBtnActive : ""
+                        }`}
+                        onClick={() => setActiveTab("result")}
+                      >
+                        <CheckCircle2
+                          size={15}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        {jobMatchingContent.tabs.result}
+                        {selectedDetail.result
+                          ? ` · ${selectedDetail.result.finalScore}%`
+                          : ""}
+                      </button>
+
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === "skillGap"}
+                        className={`${styles.tabBtn} ${
+                          activeTab === "skillGap" ? styles.tabBtnActive : ""
+                        }`}
+                        onClick={() => setActiveTab("skillGap")}
+                      >
+                        <Sparkles
+                          size={15}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        {jobMatchingContent.tabs.skillGap} (
+                        {gapCount || totalGapCount})
+                      </button>
+                    </div>
+
+                    <div className={styles.compactActions}>
+                      <button
+                        type="button"
+                        className={styles.btnSmall}
+                        onClick={handleOpenCreateMode}
+                      >
+                        <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                        {jobMatchingContent.result.newShortButton}
+                      </button>
+                    </div>
+                  </header>
+
+                  {selectedDetail.persisted === false && (
+                    <div
+                      role="status"
+                      className={`${styles.banner} ${styles.toneNeutral}`}
+                    >
+                      <div className={styles.bannerContent}>
+                        <Shield
+                          size={18}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span>{jobMatchingContent.ephemeralBanner}</span>
+                      </div>
+                    </div>
+                  )}
 
                   {activeTab === "result" ? (
                     <MatchingResultPanel
+                      key={selectedDetail.id}
                       detail={selectedDetail}
+                      cacheUserKey={cacheUserKey}
                       onOpenSkillGap={() => setActiveTab("skillGap")}
                     />
                   ) : selectedDetail.persisted === false ? (
@@ -1380,9 +1568,67 @@ export function JobMatchingWorkspace({
                     />
                   )}
                 </>
-              ) : getActiveTaskForAnalysis(selectedDetail.id) ||
-                selectedDetail.status === "extracting" ||
-                selectedDetail.status === "matching" ? (
+              ) : (
+                <>
+                  {/* Phần đầu chi tiết cho phiên lệch chuyên môn, đang chạy hoặc gặp lỗi */}
+                  <div className={styles.detailHeader}>
+                    <div className={styles.detailHeaderMeta}>
+                      <span className={styles.sectionLabel}>
+                        {jobMatchingContent.result.analyzedAtPrefix}{" "}
+                        {formatDateTimeVi(selectedDetail.updatedAt)}
+                      </span>
+                      <h2 className={styles.detailTitle}>
+                        {selectedDetail.jobDescription.title ||
+                          jobMatchingContent.untitledJob}
+                      </h2>
+                      <p className={styles.mutedText}>
+                        {selectedDetail.jobDescription.company
+                          ? `${selectedDetail.jobDescription.company} · `
+                          : ""}
+                        CV: {selectedDetail.cvSnapshot.title}
+                      </p>
+                    </div>
+
+                    <div className={styles.actionRow}>
+                      <span
+                        className={`${styles.badge} ${getToneClass(
+                          ANALYSIS_STATUS_LABELS[selectedDetail.status].tone,
+                        )}`}
+                      >
+                        {getActiveTaskForAnalysis(selectedDetail.id)
+                          ?.stageLabel ??
+                          ANALYSIS_STATUS_LABELS[selectedDetail.status].label}
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.btnSecondary}
+                        onClick={handleOpenCreateMode}
+                      >
+                        <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+                        {jobMatchingContent.newAnalysisButton}
+                      </button>
+                    </div>
+                  </div>
+
+                  {selectedDetail.persisted === false && (
+                    <div
+                      role="status"
+                      className={`${styles.banner} ${styles.toneNeutral}`}
+                    >
+                      <div className={styles.bannerContent}>
+                        <Shield
+                          size={18}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span>{jobMatchingContent.ephemeralBanner}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {getActiveTaskForAnalysis(selectedDetail.id) ||
+                  selectedDetail.status === "extracting" ||
+                  selectedDetail.status === "matching" ? (
                 <AiProgressBanner
                   active
                   startedAt={
@@ -1535,6 +1781,8 @@ export function JobMatchingWorkspace({
                     </button>
                   </div>
                 </section>
+              )}
+                </>
               )}
             </div>
           )}

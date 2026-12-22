@@ -1,10 +1,14 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { useEffect, type ComponentType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { LayoutDashboard, LogOut, ScanSearch, User } from "lucide-react";
+import {
+  clearJobMatchingCache,
+  prefetchJobMatchingWorkspace,
+} from "@/app/(app)/job-matching/_lib/job-matching-cache";
 import { useJobMatchingTasks } from "@/components/job-matching/background-tasks-provider";
 import { shellContent } from "./shell-content";
 import s from "./app-shell.module.css";
@@ -63,6 +67,21 @@ export function RailNav({
     ? shellContent.accountWithEmail(userEmail)
     : shellContent.accountLabel;
 
+  // Khi người dùng đứng ở trang khác (vd `/dashboard`), warm-up nhẹ dữ liệu Job Matching sau 800ms
+  // để khi bấm chuyển mục thì danh sách lịch sử/CV đã sẵn sàng trong RAM cache (không chắn render trang đầu).
+  useEffect(() => {
+    if (!userEmail) return;
+    // Bỏ qua nếu đang đứng ngay trong `/job-matching` vì workspace đã tự nạp dữ liệu riêng.
+    if (pathname === "/job-matching" || pathname.startsWith("/job-matching/")) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void prefetchJobMatchingWorkspace(userEmail);
+    }, 800);
+    // Hủy timer nếu người dùng rời trang trước mốc 800ms để tránh gọi nền dư thừa.
+    return () => window.clearTimeout(timer);
+  }, [pathname, userEmail]);
+
   return (
     <aside className={s.rail}>
       <Link
@@ -96,6 +115,17 @@ export function RailNav({
                 aria-label={accessibleLabel}
                 title={accessibleLabel}
                 aria-current={active ? "page" : undefined}
+                // Tải trước dữ liệu Job Matching ngay khi người dùng rê chuột hoặc focus phím vào biểu tượng.
+                onMouseEnter={() => {
+                  if (href === "/job-matching" && userEmail) {
+                    void prefetchJobMatchingWorkspace(userEmail);
+                  }
+                }}
+                onFocus={() => {
+                  if (href === "/job-matching" && userEmail) {
+                    void prefetchJobMatchingWorkspace(userEmail);
+                  }
+                }}
               >
                 <Icon size={20} aria-hidden={true} />
                 {badgeCount > 0 && (
@@ -119,7 +149,7 @@ export function RailNav({
         >
           <User size={20} aria-hidden={true} />
         </Link>
-        <form action={signOutAction}>
+        <form action={signOutAction} onSubmit={() => clearJobMatchingCache()}>
           <RailSignOutButton />
         </form>
       </div>
