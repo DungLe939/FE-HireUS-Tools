@@ -1,4 +1,4 @@
-// Bộ kiểu dữ liệu TypeScript bám sát hợp đồng backend/contracts/vmi.openapi.yaml (v0.10.0).
+// Bộ kiểu dữ liệu TypeScript bám sát hợp đồng backend/contracts/vmi.openapi.yaml (v0.10.0+).
 
 export type VmiPosition = "FRONTEND" | "BACKEND" | "FULLSTACK" | "MOBILE" | "AI_DATA";
 export type VmiLevel = "INTERN" | "FRESHER";
@@ -39,6 +39,8 @@ export interface VmiSessionListResponse {
 export interface VmiQuestion {
   questionId: string;
   questionText: string;
+  // Câu dẫn ngắn theo ngữ cảnh từ câu trả lời trước (Giai đoạn 2, tùy chọn).
+  leadInText?: string;
   stage: VmiStage;
   askedAt: string;
 }
@@ -46,6 +48,8 @@ export interface VmiQuestion {
 export interface VmiTranscriptTurn {
   questionId: string;
   questionText: string;
+  // Câu dẫn ngắn AI nói trước câu hỏi chính để buổi phỏng vấn liền mạch (không dùng để chấm điểm).
+  leadInText?: string;
   stage: VmiStage;
   askedAt?: string;
   answerText?: string;

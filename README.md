@@ -8,6 +8,7 @@ Chạy `npm ci` rồi `npm run dev` trong repo FE. Mở [trang chủ](http://loc
 - `src/app/(app)/`: route group cho các phân hệ sau đăng nhập, có `layout.tsx` chung kiểm tra phiên Supabase bằng `auth.getUser()` và bọc khung `AppShell` (Icon Rail 72px theo `frontend/.agents/rules/ui_context.md`).
 - `src/app/(app)/dashboard/`: trang bảng điều khiển tổng quan sau đăng nhập (`/dashboard`).
 - `src/app/(app)/job-matching/`: phân hệ Đối chiếu kỹ năng & Skill Gap (`/job-matching`) theo luồng 3 bước (chọn CV/JD → chấm điểm thẳng kèm chặn lệch chuyên môn `BR-JM-01` → hướng cải thiện Skill Gap), tiêu thụ hợp đồng `backend/contracts/job-matching.openapi.yaml` (`v0.2.0`).
+- `src/app/(app)/vmi/`: phân hệ Luyện phỏng vấn giọng nói (`/vmi`, `/vmi/[sessionId]/mic-check`, `/vmi/[sessionId]/room`, `/vmi/[sessionId]/report`) theo luồng thuần giọng nói chuẩn `ui_context.md` (Quả cầu nhiệt HireUS, nút đỏ REC, đồng bộ TTS – văn bản, phát song song câu đệm từ Supabase Storage, chỉ hiển thị bản chép Qwen cuối ở trang báo cáo), gọi Backend qua BFF proxy `src/app/api/vmi/[...path]/route.ts` bám sát `backend/contracts/vmi.openapi.yaml` (`v0.10.0`).
 - `src/app/auth/callback/route.ts`: xử lý callback PKCE cho Google OAuth và liên kết xác nhận email, sau đó chuyển hướng về `/` khi thành công hoặc `/login?error=oauth` khi lỗi.
 - `src/components/job-matching/`: `JobMatchingTasksProvider` quản lý hàng xử lý nền xuyên trang, bộ đếm badge trên Icon Rail và khay thông báo nổi.
 - `src/components/shell/`: khung App Shell và thanh điều hướng Icon Rail dùng chung.

@@ -1,80 +1,67 @@
-// Bộ icon SVG nét mảnh chuẩn 1.75px theo ui_context.md (không dùng emoji trong giao diện).
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Mic,
+  RefreshCw,
+  RotateCcw,
+  Square,
+  Subtitles,
+  Volume2,
+} from "lucide-react";
 
+// Bộ biểu tượng dùng chung cho phân hệ VMI, chuẩn hóa theo lucide-react và nét 1.75px trên main.
 interface IconProps {
   size?: number;
 }
 
+// Biểu tượng micro cho nút ghi âm và tiêu đề khu vực luyện phỏng vấn.
 export function MicIcon({ size = 18 }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-      <line x1="12" y1="19" x2="12" y2="22" />
-    </svg>
-  );
+  return <Mic size={size} aria-hidden={true} />;
 }
 
+// Biểu tượng dừng ghi âm cho thao tác kết thúc lượt trả lời bằng giọng nói.
 export function StopCircleIcon({ size = 18 }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" />
-    </svg>
-  );
+  return <Square size={size} aria-hidden={true} />;
 }
 
+// Biểu tượng loa cho bước kiểm tra âm thanh và phát lại câu hỏi TTS.
 export function VolumeIcon({ size = 18 }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-    </svg>
-  );
+  return <Volume2 size={size} aria-hidden={true} />;
 }
 
+// Biểu tượng tải lại danh sách phiên hoặc thử lại thao tác khi gặp lỗi mạng/AI.
 export function RefreshIcon({ size = 16 }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="23 4 23 10 17 10" />
-      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-    </svg>
-  );
+  return <RefreshCw size={size} aria-hidden={true} />;
 }
 
+// Biểu tượng hoàn tất cho trạng thái sẵn sàng thiết bị và phiên đã chấm điểm.
 export function CheckCircleIcon({ size = 16 }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-      <polyline points="22 4 12 14.01 9 11.01" />
-    </svg>
-  );
+  return <CheckCircle2 size={size} aria-hidden={true} />;
 }
 
+// Biểu tượng cảnh báo cho các thông báo lỗi quyền micro, kết nối hoặc AI.
 export function AlertTriangleIcon({ size = 16 }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
-    </svg>
-  );
+  return <AlertTriangle size={size} aria-hidden={true} />;
 }
 
+// Biểu tượng đồng hồ cho bộ đếm thời gian ghi âm và trạng thái đang xử lý.
 export function ClockIcon({ size = 16 }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <polyline points="12 7 12 12 15 14" />
-    </svg>
-  );
+  return <Clock size={size} aria-hidden={true} />;
 }
 
+// Biểu tượng mũi tên quay lại danh sách phiên VMI.
 export function ArrowLeftIcon({ size = 16 }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <line x1="19" y1="12" x2="5" y2="12" />
-      <polyline points="12 19 5 12 12 5" />
-    </svg>
-  );
+  return <ArrowLeft size={size} aria-hidden={true} />;
+}
+
+// Biểu tượng bật/tắt phụ đề văn bản câu hỏi trên thanh điều khiển phòng phỏng vấn.
+export function CaptionsIcon({ size = 16 }: IconProps) {
+  return <Subtitles size={size} aria-hidden={true} />;
+}
+
+// Biểu tượng nghe lại câu hỏi trên thanh điều khiển đáy phòng phỏng vấn.
+export function RotateCcwIcon({ size = 16 }: IconProps) {
+  return <RotateCcw size={size} aria-hidden={true} />;
 }

@@ -153,7 +153,7 @@ export function ReportClient({ sessionId }: ReportClientProps) {
     : "/vmi";
 
   return (
-    <main className={styles.singleColumn}>
+    <div className={styles.panelBody}>
       <div className={styles.narrowWrap}>
         {/* Tiêu đề trang báo cáo */}
         <div className={styles.headerRow}>
@@ -172,11 +172,11 @@ export function ReportClient({ sessionId }: ReportClientProps) {
           </div>
 
           <div className={styles.actionGroup}>
-            <Link href="/vmi" className="btn-secondary">
+            <Link href="/vmi" className={styles.btnSecondary}>
               <ArrowLeftIcon size={16} />
               <span>Về lịch sử</span>
             </Link>
-            <Link href={replayHref} className="btn-primary">
+            <Link href={replayHref} className={styles.btnPrimary}>
               Phỏng vấn lại cấu hình này
             </Link>
           </div>
@@ -209,7 +209,7 @@ export function ReportClient({ sessionId }: ReportClientProps) {
             <div className={styles.actionGroup}>
               <button
                 type="button"
-                className="btn-thermal"
+                className={styles.btnThermal}
                 disabled={retrying}
                 onClick={() => void handleRetryReport()}
               >
@@ -229,7 +229,7 @@ export function ReportClient({ sessionId }: ReportClientProps) {
               <p>{errorMessage}</p>
             </div>
             <div className={styles.actionGroup}>
-              <Link href={replayHref} className="btn-primary">
+              <Link href={replayHref} className={styles.btnPrimary}>
                 Bắt đầu một buổi phỏng vấn mới
               </Link>
             </div>
@@ -386,23 +386,15 @@ export function ReportClient({ sessionId }: ReportClientProps) {
                       </div>
                     </div>
                     <p style={{ fontWeight: 600 }}>{turn.questionText}</p>
+                    {/* Chỉ hiển thị transcript chuẩn sau khi hậu xử lý Qwen3-ASR 1.7B hoàn tất; tuyệt đối không lộ bản nháp trong phiên */}
                     {turn.finalAnswerText ? (
-                      <>
-                        {/* Ưu tiên hiển thị bản chép chuẩn từ Qwen3-ASR 1.7B dùng để chấm điểm báo cáo */}
-                        <div className={styles.bannerInfo}>
-                          <span className={styles.sectionLabel}>Bản chép chấm điểm (Qwen3-ASR 1.7B)</span>
-                          <p>{turn.finalAnswerText}</p>
-                        </div>
-                        {turn.answerText ? (
-                          <p className={styles.caption}>
-                            <strong>Bản nháp trong phiên (Whisper):</strong> {turn.answerText}
-                          </p>
-                        ) : null}
-                      </>
+                      <div className={styles.bannerInfo}>
+                        <span className={styles.sectionLabel}>Bản chép chuẩn (Qwen3-ASR 1.7B)</span>
+                        <p>{turn.finalAnswerText}</p>
+                      </div>
                     ) : (
-                      <p>
-                        <strong>Câu trả lời đã ghi nhận:</strong>{" "}
-                        {turn.answerText || <span className={styles.caption}>(Chưa trả lời)</span>}
+                      <p className={styles.caption}>
+                        Bản chép chuẩn từ Qwen3-ASR chưa khả dụng cho lượt này.
                       </p>
                     )}
                   </article>
@@ -414,7 +406,7 @@ export function ReportClient({ sessionId }: ReportClientProps) {
                   <>
                     <h2 className={styles.cardTitle}>Bản chụp CV tại thời điểm tạo phiên</h2>
                     <p className={styles.caption}>Mã CV: {session.cvSnapshot.id}</p>
-                    <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-sans)", fontSize: "14px", lineHeight: 1.55 }}>
+                    <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "14px", lineHeight: 1.55 }}>
                       {session.cvSnapshot.summary}
                     </pre>
                   </>
@@ -428,6 +420,6 @@ export function ReportClient({ sessionId }: ReportClientProps) {
           </>
         ) : null}
       </div>
-    </main>
+    </div>
   );
 }

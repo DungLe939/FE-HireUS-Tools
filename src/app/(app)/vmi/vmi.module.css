@@ -1,76 +1,62 @@
 /*
  * Bộ kiểu dùng chung cho toàn bộ các màn hình VMI (/vmi, /mic-check, /room, /report).
- * Tuân thủ nghiêm ngặt tokens.css và ui_context.md: không hard-code mã màu, không bóng đổ cứng.
+ * Đồng bộ hoàn toàn theo bảng token trong src/app/globals.css và hệ thống App Shell trên nhánh main.
  */
 
-/* Cột danh sách (VMI-F06) và cột chi tiết (VMI-F01) trong App Shell nối liền */
-.listColumn {
-  flex: 1 1 320px;
-  max-width: 420px;
-  background: var(--ash-white);
-  padding: var(--space-5);
+/* Thân nội dung đặt bên trong AppShellPanel (màn Kiểm tra micro, Phòng phỏng vấn, Báo cáo) */
+.panelBody {
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-}
-
-.detailColumn {
-  flex: 999 1 480px;
-  background: var(--ash-white);
-  padding: var(--space-7);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-/* Cột đơn toàn màn hình cho các bước tập trung: Kiểm tra micro, Phòng phỏng vấn, Báo cáo */
-.singleColumn {
-  flex: 1 1 480px;
-  background: var(--ash-white);
-  padding: var(--space-7);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
+  gap: 24px;
 }
 
 .narrowWrap {
   width: 100%;
   max-width: 980px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: 24px;
 }
 
-/* Nhãn mục theo phong cách Swiss: (01) Lịch sử phiên */
+/* Nhãn mục theo phong cách Swiss đồng nhất với dashboard và job-matching trên main */
 .sectionLabel {
-  font-size: var(--text-section);
+  font-size: var(--label);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted-ash);
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .pageTitle {
-  font-size: var(--text-page);
+  font-size: var(--page-title);
   font-weight: 500;
   letter-spacing: -0.02em;
-  line-height: 1.25;
+  line-height: 1.2;
   color: var(--charred-ash);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .detailTitle {
-  font-size: var(--text-detail);
+  font-size: clamp(22px, 3vw, var(--title));
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.2;
   color: var(--charred-ash);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .caption {
-  font-size: var(--text-caption);
+  font-size: var(--caption);
   color: var(--muted-ash);
   line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .headerRow {
@@ -78,41 +64,133 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: 16px;
 }
 
 .headerTitles {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 6px;
+  min-width: 0;
 }
 
 .actionGroup {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
-/* Thanh chip lọc trạng thái trong cột danh sách */
+/* Hệ thống nút bấm chuẩn ui_context.md khớp đồng nhất với dashboard & job-matching trên main */
+.btnPrimary,
+.btnSecondary {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 20px;
+  border-radius: var(--pill);
+  font-size: var(--body);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.btnPrimary {
+  border: 0;
+  background: var(--charred-ash);
+  color: var(--ash-white);
+}
+
+.btnSecondary {
+  border: 1px solid var(--border);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+}
+
+.btnPrimary:hover:not(:disabled),
+.btnSecondary:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+/* Nút CTA nhiệt nổi bật (tối đa 1 nút cho mỗi màn/khu vực theo ui_context.md) */
+.btnThermal {
+  --heat-btn:
+    radial-gradient(45% 110% at 0% 0%, var(--blazing-ember) 0%, transparent 70%),
+    radial-gradient(40% 100% at 100% 100%, var(--glowing-cinder) 0%, transparent 70%),
+    var(--ember-core);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 24px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--ember-core);
+  color: var(--ash-white);
+  font-size: var(--body);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.btnThermal::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  z-index: -1;
+  background: var(--heat-btn);
+  background-size: 130% 130%;
+  background-position: 0% 0%;
+  filter: blur(8px);
+}
+
+.btnThermal:hover:not(:disabled)::before {
+  background-position: 100% 100%;
+  background-size: 160% 160%;
+}
+
+.btnThermal:active:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.btnPrimary:disabled,
+.btnSecondary:disabled,
+.btnThermal:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Thanh chip lọc trạng thái trong cột danh sách (đồng nhất kiểu --inner với job-matching) */
 .chipRow {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .chip {
   min-height: 32px;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: var(--inner);
   border: 0;
   background: var(--surface);
   color: var(--charred-ash);
-  font-family: var(--font-sans);
-  font-size: var(--text-caption);
+  font-size: var(--caption);
   font-weight: 500;
-  cursor: pointer;
-  transition: opacity var(--ease-btn), background-color var(--ease-btn);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
 }
 
 .chip:hover {
@@ -124,25 +202,26 @@
   color: var(--ash-white);
 }
 
-/* Danh sách dòng lịch sử phiên */
+/* Danh sách dòng lịch sử phiên phỏng vấn (cột trái) */
 .sessionList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
+  min-width: 0;
 }
 
 .sessionRow {
   width: 100%;
+  min-width: 0;
   text-align: left;
-  border: 1px solid transparent;
-  border-radius: var(--radius-row);
-  padding: var(--space-3);
-  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: var(--inner);
+  padding: 12px;
+  background: var(--ash-white);
+  color: var(--charred-ash);
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  cursor: pointer;
-  transition: background-color var(--ease-btn), border-color var(--ease-btn);
+  gap: 12px;
 }
 
 .sessionRow:hover {
@@ -151,25 +230,26 @@
 
 .sessionRowSelected {
   background: var(--soft-ember);
-  border-color: var(--hairline);
+  border-color: var(--border);
 }
 
 .avatar {
   width: 40px;
   height: 40px;
   flex: 0 0 40px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--inner);
   background: var(--surface);
   color: var(--charred-ash);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-caption);
+  font-size: var(--caption);
   font-weight: 600;
 }
 
 .sessionRowSelected .avatar {
   background: var(--spark-ash);
+  color: var(--ember-core);
 }
 
 .rowBody {
@@ -181,13 +261,15 @@
 }
 
 .rowTitle {
-  font-size: var(--text-body);
+  font-size: var(--body);
   font-weight: 600;
   color: var(--charred-ash);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .rowSub {
-  font-size: var(--text-caption);
+  font-size: var(--caption);
   color: var(--muted-ash);
 }
 
@@ -195,21 +277,22 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--space-1);
+  gap: 4px;
   flex-shrink: 0;
 }
 
-/* Nhãn trạng thái ngữ nghĩa (luôn có chữ rõ ràng, đạt tương phản 4.5:1) */
+/* Nhãn trạng thái ngữ nghĩa (đạt tương phản 4.5:1 và đồng bộ token trên main) */
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 6px;
   min-height: 26px;
-  padding: 2px var(--space-3);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-xs);
+  padding: 4px 10px;
+  border-radius: var(--pill);
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.25;
+  white-space: nowrap;
 }
 
 .pillNeutral {
@@ -239,26 +322,27 @@
 
 /* Thẻ nội dung tiêu chuẩn: mặc định (--surface) và viền mảnh (--ash-white + 1px --hairline) */
 .cardSurface {
-  border-radius: var(--radius-card);
+  border-radius: var(--card);
+  border: 1px solid var(--hairline);
   background: var(--surface);
-  padding: var(--space-6);
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 16px;
 }
 
 .cardOutlined {
-  border-radius: var(--radius-card);
+  border-radius: var(--card);
   border: 1px solid var(--hairline);
   background: var(--ash-white);
-  padding: var(--space-6);
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 16px;
 }
 
 .cardTitle {
-  font-size: var(--text-card);
+  font-size: var(--card-title);
   font-weight: 600;
   color: var(--charred-ash);
 }
@@ -267,25 +351,27 @@
 .formGrid {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: 16px;
 }
 
 .field {
   flex: 1 1 220px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .fieldFull {
   flex: 1 1 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .label {
-  font-size: var(--text-caption);
+  font-size: var(--caption);
   font-weight: 600;
   color: var(--charred-ash);
 }
@@ -294,13 +380,13 @@
 .select,
 .textarea {
   width: 100%;
-  border-radius: var(--radius-input);
+  border-radius: var(--input-radius);
   border: 1px solid var(--border);
   background: var(--ash-white);
   color: var(--charred-ash);
-  font-family: var(--font-sans);
-  font-size: var(--text-body);
-  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--body);
+  padding: 0 12px;
 }
 
 .input,
@@ -310,7 +396,7 @@
 
 .textarea {
   min-height: 150px;
-  padding: var(--space-3);
+  padding: 12px;
   line-height: 1.55;
   resize: vertical;
 }
@@ -320,12 +406,12 @@
 .bannerWarning,
 .bannerSuccess,
 .bannerInfo {
-  border-radius: var(--radius-row);
-  padding: var(--space-4);
+  border-radius: var(--inner);
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-body);
+  gap: 8px;
+  font-size: var(--body);
 }
 
 .bannerDanger {
@@ -351,24 +437,24 @@
 .bannerHead {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 8px;
   font-weight: 600;
 }
 
 /* Khối skeleton tải dữ liệu dùng đúng nền --surface */
 .skeleton {
   height: 64px;
-  border-radius: var(--radius-row);
+  border-radius: var(--inner);
   background: var(--surface);
 }
 
 .emptyBox {
-  border-radius: var(--radius-row);
+  border-radius: var(--inner);
   border: 1px solid var(--hairline);
-  padding: var(--space-5);
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 12px;
   align-items: flex-start;
 }
 
@@ -376,14 +462,14 @@
 .meterTrack {
   width: 100%;
   height: 14px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--pill);
   background: var(--hairline);
   overflow: hidden;
 }
 
 .meterFill {
   height: 100%;
-  border-radius: var(--radius-pill);
+  border-radius: var(--pill);
   background: var(--blazing-ember);
   transition: width 80ms linear;
 }
@@ -392,36 +478,36 @@
 .waveBars {
   display: flex;
   align-items: flex-end;
-  gap: var(--space-1);
+  gap: 4px;
   height: 44px;
 }
 
 .waveBar {
   width: 6px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--pill);
   background: var(--blazing-ember);
   min-height: 6px;
   transition: height 90ms linear;
 }
 
-/* Dải chỉ số báo cáo (Stat Strip: 1 ô --heat-bg duy nhất + 3 ô điểm thành phần) */
+/* Dải chỉ số báo cáo (Stat Strip: 1 ô gradient nhiệt duy nhất + 3 ô điểm thành phần) */
 .statStrip {
   display: flex;
   flex-wrap: wrap;
   gap: 1px;
   background: var(--hairline);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-container);
+  border-radius: var(--container-radius);
   overflow: hidden;
 }
 
 .statCell {
   flex: 1 1 180px;
   background: var(--ash-white);
-  padding: var(--space-6);
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .statCellFeatured {
@@ -429,17 +515,21 @@
   overflow: hidden;
   flex: 1.4 1 240px;
   background: var(--ember-core);
-  color: var(--white);
-  padding: var(--space-6);
+  color: var(--ash-white);
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .statGlow {
   position: absolute;
   inset: -30px;
-  background: var(--heat-bg);
+  background:
+    radial-gradient(60% 80% at 15% 15%, var(--heat-yellow) 0%, transparent 60%),
+    radial-gradient(55% 75% at 85% 25%, var(--blazing-ember) 0%, transparent 65%),
+    radial-gradient(70% 85% at 50% 95%, var(--coal) 0%, transparent 70%),
+    var(--ember-core);
   filter: blur(16px);
   z-index: 0;
 }
@@ -449,11 +539,11 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .bigNumber {
-  font-size: var(--text-big);
+  font-size: clamp(32px, 4vw, 44px);
   font-weight: 500;
   letter-spacing: -0.04em;
   line-height: 1.05;
@@ -468,7 +558,7 @@
 .tabBar {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-6);
+  gap: 24px;
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -476,13 +566,11 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  padding: var(--space-3) 0;
+  padding: 12px 0;
   margin-bottom: -1px;
-  font-family: var(--font-sans);
-  font-size: var(--text-body);
+  font-size: var(--body);
   font-weight: 500;
   color: var(--muted-ash);
-  cursor: pointer;
 }
 
 .tabBtnActive {
@@ -491,28 +579,28 @@
 }
 
 .bulletList {
-  padding-left: var(--space-5);
+  padding-left: 20px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .turnCard {
-  border-radius: var(--radius-row);
+  border-radius: var(--inner);
   border: 1px solid var(--hairline);
   background: var(--ash-white);
-  padding: var(--space-4);
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .checkboxLabel {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-3);
+  gap: 12px;
   cursor: pointer;
-  font-size: var(--text-body);
+  font-size: var(--body);
   color: var(--charred-ash);
 }
 
@@ -523,14 +611,30 @@
   accent-color: var(--ember-core);
 }
 
-@media (max-width: 900px) {
-  .listColumn {
-    max-width: none;
+@media (prefers-reduced-motion: no-preference) {
+  .btnPrimary,
+  .btnSecondary,
+  .chip,
+  .sessionRow {
+    transition: opacity 150ms ease, background-color 150ms ease, border-color 150ms ease;
   }
 
-  .detailColumn,
-  .singleColumn {
-    padding: var(--space-5);
+  .btnThermal::before {
+    transition: background-position 260ms ease, background-size 260ms ease;
+  }
+}
+
+@media (max-width: 640px) {
+  .cardSurface,
+  .cardOutlined,
+  .statCell,
+  .statCellFeatured {
+    padding: 16px;
+  }
+
+  .panelBody,
+  .narrowWrap {
+    gap: 16px;
   }
 }
 

@@ -28,6 +28,7 @@ import type {
   VmiSessionStatus,
   VmiSessionSummaryItem,
 } from "@/lib/vmi/types";
+import { AppShellColumns, AppShellDetail, AppShellList } from "@/components/shell/app-shell";
 import { AlertTriangleIcon, MicIcon, RefreshIcon } from "@/components/vmi/VmiIcons";
 import styles from "./vmi.module.css";
 
@@ -193,9 +194,9 @@ export function VmiWorkspaceClient() {
   }, [options.targetQuestionCount.min, options.targetQuestionCount.max]);
 
   return (
-    <>
-      {/* Cột trái: Lịch sử các phiên phỏng vấn (VMI-F06) */}
-      <aside className={styles.listColumn} aria-label="Lịch sử buổi phỏng vấn">
+    <AppShellColumns>
+      {/* Cột trái: Lịch sử các phiên phỏng vấn (VMI-F06) dùng AppShellList chuẩn main */}
+      <AppShellList>
         <div className={styles.headerRow}>
           <div className={styles.headerTitles}>
             <p className={styles.sectionLabel}>(01) Lịch sử phiên</p>
@@ -203,7 +204,7 @@ export function VmiWorkspaceClient() {
           </div>
           <button
             type="button"
-            className="btn-secondary"
+            className={styles.btnSecondary}
             onClick={() => void loadWorkspace()}
             aria-label="Tải lại danh sách phiên"
           >
@@ -256,7 +257,7 @@ export function VmiWorkspaceClient() {
             </p>
             <button
               type="button"
-              className="btn-primary"
+              className={styles.btnPrimary}
               onClick={() => {
                 setSelectedId(null);
                 setSelectedDetail(null);
@@ -300,10 +301,10 @@ export function VmiWorkspaceClient() {
             ))}
           </div>
         )}
-      </aside>
+      </AppShellList>
 
-      {/* Cột phải: Thiết lập phiên mới (VMI-F01) hoặc xem tóm tắt phiên đã chọn */}
-      <main className={styles.detailColumn}>
+      {/* Cột phải: Thiết lập phiên mới (VMI-F01) hoặc xem tóm tắt phiên đã chọn dùng AppShellDetail chuẩn main */}
+      <AppShellDetail>
         {selectedId ? (
           <>
             <div className={styles.headerRow}>
@@ -318,7 +319,7 @@ export function VmiWorkspaceClient() {
               <div className={styles.actionGroup}>
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className={styles.btnSecondary}
                   onClick={() => {
                     setSelectedId(null);
                     setSelectedDetail(null);
@@ -327,15 +328,15 @@ export function VmiWorkspaceClient() {
                   Tạo phiên mới
                 </button>
                 {selectedDetail && (selectedDetail.status === "EVALUATED" || selectedDetail.status === "ENDED" || selectedDetail.status === "REPORT_FAILED") ? (
-                  <Link href={`/vmi/${selectedDetail.id}/report`} className="btn-thermal">
+                  <Link href={`/vmi/${selectedDetail.id}/report`} className={styles.btnThermal}>
                     Mở báo cáo chi tiết
                   </Link>
                 ) : selectedDetail && selectedDetail.status === "IN_PROGRESS" ? (
-                  <Link href={`/vmi/${selectedDetail.id}/room`} className="btn-thermal">
+                  <Link href={`/vmi/${selectedDetail.id}/room`} className={styles.btnThermal}>
                     Tiếp tục phỏng vấn
                   </Link>
                 ) : selectedDetail ? (
-                  <Link href={`/vmi/${selectedDetail.id}/mic-check`} className="btn-thermal">
+                  <Link href={`/vmi/${selectedDetail.id}/mic-check`} className={styles.btnThermal}>
                     Kiểm tra micro &amp; Bắt đầu
                   </Link>
                 ) : null}
@@ -374,7 +375,7 @@ export function VmiWorkspaceClient() {
                 <div className={styles.actionGroup}>
                   <Link
                     href={`/vmi?position=${selectedDetail.position}&level=${selectedDetail.level}&language=${selectedDetail.language}&count=${selectedDetail.targetQuestionCount}`}
-                    className="btn-secondary"
+                    className={styles.btnSecondary}
                     onClick={() => {
                       setSelectedId(null);
                       setSelectedDetail(null);
@@ -500,7 +501,7 @@ export function VmiWorkspaceClient() {
               ) : null}
 
               <div className={styles.actionGroup}>
-                <button type="submit" className="btn-thermal" disabled={submitting}>
+                <button type="submit" className={styles.btnThermal} disabled={submitting}>
                   <MicIcon size={18} />
                   <span>{submitting ? "Đang tạo phiên..." : "Tạo phiên & Kiểm tra micro"}</span>
                 </button>
@@ -512,13 +513,13 @@ export function VmiWorkspaceClient() {
               <ol className={styles.bulletList}>
                 <li>Kiểm tra quyền micro và nghe âm thanh mẫu trước khi bắt đầu.</li>
                 <li>AI đọc câu hỏi bằng giọng nói (có thể bấm nghe lại nhiều lần).</li>
-                <li>Thu âm câu trả lời, xem và chỉnh sửa bản chép nháp trước khi bấm nộp.</li>
+                <li>Thu âm câu trả lời bằng giọng nói; khi ngừng ghi âm hệ thống tự phiên âm và chuyển câu tiếp theo.</li>
                 <li>Nhận báo cáo chấm điểm theo tỷ lệ 50% Kỹ thuật · 30% Giải quyết vấn đề · 20% Giao tiếp.</li>
               </ol>
             </section>
           </>
         )}
-      </main>
-    </>
+      </AppShellDetail>
+    </AppShellColumns>
   );
 }

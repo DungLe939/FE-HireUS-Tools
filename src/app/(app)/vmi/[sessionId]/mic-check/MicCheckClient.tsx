@@ -208,7 +208,7 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
   };
 
   return (
-    <main className={styles.singleColumn}>
+    <div className={styles.panelBody}>
       <div className={styles.narrowWrap}>
         <div className={styles.headerRow}>
           <div className={styles.headerTitles}>
@@ -220,7 +220,7 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
               </p>
             ) : null}
           </div>
-          <Link href="/vmi" className="btn-secondary">
+          <Link href="/vmi" className={styles.btnSecondary}>
             <ArrowLeftIcon size={16} />
             <span>Quay lại</span>
           </Link>
@@ -245,7 +245,7 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
                 Bấm cấp quyền micro và nói thử một câu ngắn để kiểm tra thanh tín hiệu hoạt động.
               </p>
             </div>
-            <button type="button" className="btn-primary" onClick={() => void startMicCheck(selectedDeviceId || undefined)}>
+            <button type="button" className={styles.btnPrimary} onClick={() => void startMicCheck(selectedDeviceId || undefined)}>
               <MicIcon size={18} />
               <span>{micStatus === "active" ? "Thử lại micro" : "Bật kiểm tra micro"}</span>
             </button>
@@ -332,7 +332,7 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
                 Phát một đoạn âm thanh ngắn để chắc chắn bạn nghe rõ giọng đọc câu hỏi trong phòng phỏng vấn.
               </p>
             </div>
-            <button type="button" className="btn-secondary" onClick={playTestTone}>
+            <button type="button" className={styles.btnSecondary} onClick={playTestTone}>
               <VolumeIcon size={18} />
               <span>{speakerTested ? "Phát lại âm mẫu" : "Phát âm thanh mẫu"}</span>
             </button>
@@ -368,7 +368,7 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
           <div className={styles.actionGroup}>
             <button
               type="button"
-              className="btn-thermal"
+              className={styles.btnThermal}
               disabled={!canStart || starting}
               onClick={() => void handleStartInterview()}
             >
@@ -378,6 +378,6 @@ export function MicCheckClient({ sessionId }: MicCheckClientProps) {
           </div>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

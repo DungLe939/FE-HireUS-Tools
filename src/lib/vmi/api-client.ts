@@ -7,6 +7,7 @@ import type {
   SubmitAnswerResponse,
   TranscribeVmiResponse,
   VmiErrorBody,
+  VmiLanguage,
   VmiOptionsResponse,
   VmiSessionDetail,
   VmiSessionListResponse,
@@ -90,7 +91,12 @@ export function getQuestionAudioUrl(sessionId: string, questionId: string): stri
   return `/api/vmi/sessions/${encodeURIComponent(sessionId)}/questions/${encodeURIComponent(questionId)}/audio`;
 }
 
-// Gửi tệp ghi âm câu trả lời lên Whisper STT để nhận bản văn bản nháp (không tự động nộp).
+// Đường dẫn phát âm thanh WAV câu đệm chuyển tiếp đã được backend cache theo ngôn ngữ và mã câu đệm.
+export function getBridgeAudioUrl(language: VmiLanguage, bridgeId: string): string {
+  return `/api/vmi/audio/bridges/${encodeURIComponent(language)}/${encodeURIComponent(bridgeId)}`;
+}
+
+// Gửi tệp ghi âm câu trả lời lên dịch vụ STT (SilverLotus VI / Whisper EN) để nhận bản nháp nội bộ (ẩn khỏi UI).
 export function transcribeVmiAudio(sessionId: string, audioBlob: Blob, filename: string): Promise<TranscribeVmiResponse> {
   const form = new FormData();
   form.append("audio", audioBlob, filename);
@@ -100,7 +106,7 @@ export function transcribeVmiAudio(sessionId: string, audioBlob: Blob, filename:
   });
 }
 
-// Nộp câu trả lời đã được ứng viên xác nhận hoặc chỉnh sửa để chuyển sang câu hỏi kế tiếp.
+// Nộp câu trả lời đã nhận diện sang backend để sinh câu hỏi kế tiếp hoặc kết thúc phiên.
 export function submitVmiAnswer(
   sessionId: string,
   questionId: string,
@@ -126,7 +132,7 @@ export function finishVmiSession(sessionId: string): Promise<FinishSessionRespon
   });
 }
 
-// Yêu cầu backend tổng hợp transcript, chấm điểm 50/30/20 và tạo báo cáo đánh giá.
+// Yêu cầu backend tổng hợp transcript (và chạy Qwen3-ASR 1.7B nếu bật), chấm điểm 50/30/20 và tạo báo cáo đánh giá.
 export function evaluateVmiSession(sessionId: string): Promise<ReportResultResponse> {
   return requestJson<ReportResultResponse>(`sessions/${encodeURIComponent(sessionId)}/evaluate`, {
     method: "POST",

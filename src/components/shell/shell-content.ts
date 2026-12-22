@@ -4,6 +4,7 @@ export const shellContent = {
   navLabel: "Điều hướng khu vực làm việc",
   dashboardLabel: "Bảng điều khiển",
   jobMatchingLabel: "Đối chiếu kỹ năng",
+  vmiLabel: "Luyện phỏng vấn",
   accountLabel: "Tài khoản",
   accountWithEmail: (email: string) => `Tài khoản (${email})`,
   signOutLabel: "Đăng xuất",
