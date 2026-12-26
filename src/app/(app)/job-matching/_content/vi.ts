@@ -318,6 +318,20 @@ export const jobMatchingContent = {
       "Đánh dấu nhanh tình trạng năng lực cho các mục bên dưới rồi bấm “Tạo gợi ý cải thiện”.",
     copyAdvice: "Sao chép gợi ý",
     copiedAdvice: "Đã sao chép",
+    copySamples: "Chép mẫu câu",
+    copyOneSample: "Chép câu",
+    copiedShort: "Đã chép",
+    copyLearningPlan: "Sao chép lộ trình",
+    // Nhãn mặc định bằng tiếng Việt cho từng khối sau khi tách cấu trúc gợi ý Skill Gap.
+    adviceSectionDefaults: {
+      gap: "Điểm CV đang hụt",
+      samples: "Mẫu câu gợi ý",
+      evidence: "Minh chứng nên đính kèm",
+      focus: "Kiến thức trọng tâm",
+      practice: "Bài thực hành đề xuất",
+      done: "Tiêu chí hoàn thành",
+      honesty: "Lưu ý trung thực",
+    },
   },
 } as const;
 

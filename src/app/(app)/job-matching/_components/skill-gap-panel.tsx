@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+// Nhóm import icon Lucide (gỡ Check/Copy vì đã chuyển sang `SkillGapAdviceCard` để giữ ESLint sạch).
 import {
   AlertCircle,
   ArrowUpRight,
-  Check,
   CheckCircle2,
-  Copy,
   Sparkles,
 } from "lucide-react";
 import { useJobMatchingTasks } from "@/components/job-matching/background-tasks-provider";
@@ -29,6 +28,7 @@ import {
   isLowSignalLegacyRequirement,
 } from "../_lib/requirement-display";
 import { AiProgressBanner } from "./ai-progress-banner";
+import { SkillGapAdviceCard } from "./skill-gap-advice-card"; // Thẻ trình bày có cấu trúc + nút chép từng câu mẫu.
 
 interface SkillGapDraft {
   capabilityStatus: CapabilityStatus;
@@ -103,7 +103,8 @@ export function SkillGapPanel({ detail }: SkillGapPanelProps) {
   const [openNoteIds, setOpenNoteIds] = useState<Set<string>>(
     () => new Set(),
   );
-  const [copiedReqId, setCopiedReqId] = useState<string | null>(null);
+  // Lưu khóa nút copy vừa bấm (vd `cv-<reqId>-main`, `cv-<reqId>-sample-0`, `learn-<reqId>-main`).
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
   const activeTask = getActiveTaskForAnalysis(detail.id);
@@ -175,16 +176,16 @@ export function SkillGapPanel({ detail }: SkillGapPanelProps) {
     (rec) => rec.generationStatus === "failed",
   ).length;
 
-  // Sao chép nhanh gợi ý trình bày CV vào clipboard để dán sang trình soạn CV.
-  async function handleCopyAdvice(reqId: string, text: string) {
+  // Sao chép nhanh mẫu câu, gợi ý CV hoặc lộ trình học vào clipboard và hiện phản hồi 2 giây.
+  async function handleCopyAdvice(key: string, text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      setCopiedReqId(reqId);
+      setCopiedKey(key);
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
       copyTimerRef.current = window.setTimeout(() => {
-        setCopiedReqId(null);
+        setCopiedKey(null);
       }, 2000);
     } catch {
       // Bỏ qua lặng lẽ nếu trình duyệt hạn chế quyền clipboard.
@@ -348,37 +349,26 @@ export function SkillGapPanel({ detail }: SkillGapPanelProps) {
               </div>
             )}
 
+            {/* Thẻ trình bày gợi ý viết lại CV chia mục rõ ràng, có nút chép từng câu mẫu và highlight [placeholder]. */}
             {rec.cvPresentationAdvice && (
-              <div className={s.evidenceItem}>
-                <div className={s.reqCardTop}>
-                  <strong>{c.cvAdviceTitle}</strong>
-                  <button
-                    type="button"
-                    className={s.copyBtn}
-                    onClick={() =>
-                      void handleCopyAdvice(
-                        req.id,
-                        rec.cvPresentationAdvice ?? "",
-                      )
-                    }
-                  >
-                    {copiedReqId === req.id ? (
-                      <Check size={13} aria-hidden="true" />
-                    ) : (
-                      <Copy size={13} aria-hidden="true" />
-                    )}
-                    {copiedReqId === req.id ? c.copiedAdvice : c.copyAdvice}
-                  </button>
-                </div>
-                <p className={s.bodyText}>{rec.cvPresentationAdvice}</p>
-              </div>
+              <SkillGapAdviceCard
+                variant="cv"
+                rawText={rec.cvPresentationAdvice}
+                copyKeyPrefix={`cv-${req.id}`}
+                copiedKey={copiedKey}
+                onCopy={(key, text) => void handleCopyAdvice(key, text)}
+              />
             )}
 
+            {/* Thẻ đề xuất lộ trình học & bài thực hành 3–7 ngày chia mục tương tự. */}
             {rec.learningPlanAdvice && (
-              <div className={s.evidenceItem}>
-                <strong>{c.learningAdviceTitle}</strong>
-                <p className={s.bodyText}>{rec.learningPlanAdvice}</p>
-              </div>
+              <SkillGapAdviceCard
+                variant="learning"
+                rawText={rec.learningPlanAdvice}
+                copyKeyPrefix={`learn-${req.id}`}
+                copiedKey={copiedKey}
+                onCopy={(key, text) => void handleCopyAdvice(key, text)}
+              />
             )}
 
             {rec.links.length > 0 && (

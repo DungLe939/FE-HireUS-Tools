@@ -2376,3 +2376,213 @@
   opacity: 0.68;
   transition: opacity 150ms ease;
 }
+
+/* ============================================================================
+ * Thẻ trình bày có cấu trúc cho Gợi ý Skill Gap (CV & Lộ trình học tập).
+ * Tuân thủ 100% biến token warm-ember và semantic trong globals.css (không hard-code hex).
+ * ============================================================================ */
+
+/* Khung bao toàn bộ thẻ gợi ý (nền surface dịu mắt, viền hairline mảnh). */
+.adviceCard {
+  padding: 14px 16px;
+  border-radius: var(--inner);
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Thanh đầu thẻ gồm icon + tiêu đề bên trái và nút sao chép chính bên phải. */
+.adviceHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.adviceHeaderTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--charred-ash);
+  font-size: var(--body);
+}
+
+.adviceHeaderTitle svg {
+  color: var(--ember-core);
+}
+
+/* Nhóm các mục bên trong thẻ (Điểm hụt, Mẫu câu gợi ý, Minh chứng, Lưu ý...). */
+.adviceSections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.adviceSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.adviceSectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Nhãn mục nhỏ in hoa theo phong cách Swiss-detail trong ui_context.md. */
+.adviceSectionLabel {
+  font-size: var(--label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--muted-ash);
+}
+
+/* Ghi chú bối cảnh ngắn bên dưới nhãn mục (vd dự án thật được chọn làm mẫu). */
+.adviceContextHint {
+  font-size: var(--caption);
+  color: var(--muted-ash);
+  line-height: 1.45;
+}
+
+/* Đoạn văn giải thích ngắn thoáng mắt. */
+.adviceParagraph {
+  font-size: var(--body);
+  line-height: 1.55;
+  color: var(--charred-ash);
+}
+
+/* Danh sách thẻ mẫu câu viết lại CV (mỗi câu một thẻ độc lập có nút Chép câu riêng). */
+.adviceSampleList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adviceSampleCard {
+  padding: 12px 14px;
+  border-radius: var(--input-radius);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blazing-ember);
+  background: var(--ash-white);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.adviceSampleText {
+  flex: 1 1 auto;
+  font-size: var(--body);
+  line-height: 1.58;
+  color: var(--charred-ash);
+  min-width: 0;
+}
+
+/* Nút sao chép nhỏ gọn nằm bên cạnh mỗi mẫu câu viết lại CV. */
+.adviceSampleCopyBtn {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: var(--pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--charred-ash);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.adviceSampleCopyBtn:hover {
+  background: var(--soft-ember);
+  border-color: var(--glowing-cinder);
+}
+
+/* Danh sách gạch đầu dòng thoáng cho minh chứng, kiến thức trọng tâm, bài thực hành, tiêu chí. */
+.adviceBulletList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.adviceBulletItem {
+  position: relative;
+  padding-left: 16px;
+  font-size: var(--body);
+  line-height: 1.5;
+  color: var(--charred-ash);
+}
+
+/* Chấm tròn màu ember mảnh thay cho dấu bullet mặc định của trình duyệt. */
+.adviceBulletItem::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--pill);
+  background: var(--ember-core);
+}
+
+/* Nhãn nổi bật cho các chỗ trống `[...]` nhắc người dùng điền số liệu thật của chính mình. */
+.advicePlaceholder {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--soft-ember);
+  color: var(--coal);
+  border: 1px solid var(--spark-ash);
+  font-weight: 500;
+  font-size: 0.94em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Callout nhỏ nhắc trung thực ở cuối thẻ — dùng đúng cặp token semantic warning trong ui_context.md. */
+.adviceHonestyNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--input-radius);
+  border: 1px solid var(--border);
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  font-size: var(--caption);
+  line-height: 1.48;
+}
+
+.adviceHonestyNote svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+/* Trên màn hình nhỏ, cho nút "Chép câu" xuống dưới câu mẫu để chữ không bị bóp hẹp. */
+@media (max-width: 600px) {
+  .adviceSampleCard {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .adviceSampleCopyBtn {
+    align-self: flex-end;
+  }
+}
