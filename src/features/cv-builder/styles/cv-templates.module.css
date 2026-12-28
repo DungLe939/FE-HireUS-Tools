@@ -1,0 +1,318 @@
+/* Template luôn giữ khổ A4; việc fit chỉ scale khung xem trước bên ngoài. */
+.paper {
+  --paper-ink: var(--charred-ash);
+  --paper-muted: var(--muted-ash);
+  --paper-accent: var(--ember-core);
+  --paper-border: var(--hairline);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  width: 100%;
+  max-width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 15mm 15mm 18mm;
+  border: 1px solid var(--hairline);
+  background: var(--ash-white);
+  color: var(--paper-ink);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.modernClean {
+  --paper-accent: var(--ember-core);
+}
+
+.engineeringFocused {
+  --paper-accent: var(--charred-ash);
+  gap: var(--space-20);
+}
+
+/* Harvard Classic dùng một cột, mực trung tính và khoảng cách gọn cho résumé nhiều mục. */
+.harvardClassic {
+  --paper-accent: var(--charred-ash);
+  gap: var(--space-16);
+}
+
+.harvardHeader {
+  padding-bottom: var(--space-12);
+  border-bottom: 1px solid var(--paper-border);
+  text-align: center;
+}
+
+.harvardClassic .documentName {
+  margin-top: 0;
+  font-weight: 600;
+}
+
+.harvardClassic .documentHeadline {
+  margin-top: var(--space-4);
+}
+
+.harvardClassic .contactList {
+  margin-top: var(--space-8);
+}
+
+.modernHeader {
+  padding-bottom: var(--space-20);
+  border-bottom: 1px solid var(--paper-border);
+  text-align: center;
+}
+
+.engineeringHeader {
+  padding-bottom: var(--space-16);
+  border-bottom: 1px solid var(--paper-accent);
+}
+
+.engineeringHeaderLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-bottom: var(--space-12);
+}
+
+.engineeringHeaderRule {
+  flex: 1;
+  height: 1px;
+  background: var(--paper-border);
+}
+
+.documentEyebrow {
+  color: var(--paper-accent);
+  font-size: var(--font-size-section-label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.documentName {
+  margin: var(--space-8) 0 0;
+  color: var(--paper-ink);
+  font-size: var(--font-size-detail-title);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.documentHeadline {
+  margin-top: var(--space-8);
+  color: var(--paper-muted);
+  font-size: var(--font-size-body);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.contactList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4) 0;
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  color: var(--paper-muted);
+  font-size: var(--font-size-caption);
+  list-style: none;
+}
+
+.engineeringFocused .contactList {
+  justify-content: flex-start;
+  margin-top: var(--space-8);
+}
+
+.contactList li + li::before {
+  margin: 0 var(--space-8);
+  color: var(--paper-accent);
+  content: "·";
+}
+
+.documentSection {
+  min-width: 0;
+}
+
+.documentSectionTitle {
+  margin: 0 0 var(--space-12);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--paper-border);
+  color: var(--paper-accent);
+  font-size: var(--font-size-section-label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.engineeringFocused .documentSectionTitle {
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-4);
+}
+
+.harvardClassic .documentSectionTitle {
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-4);
+}
+
+.documentSectionBody {
+  min-width: 0;
+}
+
+.documentParagraph {
+  margin: 0;
+  color: var(--paper-ink);
+  font-size: inherit;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Mỗi block giữ newline nhập tay; các dòng bắt đầu bằng dấu bullet thành danh sách thật. */
+.documentText {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.documentText > .documentParagraph + .documentParagraph {
+  margin-top: var(--space-4);
+}
+
+.documentBulletList {
+  margin: 0;
+  padding-left: var(--space-16);
+  color: var(--paper-ink);
+  font-size: inherit;
+  line-height: 1.5;
+  list-style: disc;
+}
+
+.documentBulletList li {
+  min-width: 0;
+  padding-left: var(--space-4);
+  overflow-wrap: anywhere;
+  orphans: 3;
+  widows: 3;
+}
+
+.entryList,
+.skillList,
+.linkList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entryList {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.engineeringFocused .entryList {
+  gap: var(--space-12);
+}
+
+.harvardClassic .entryList {
+  gap: var(--space-8);
+}
+
+.documentEntry {
+  min-width: 0;
+}
+
+.entryHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-bottom: var(--space-4);
+}
+
+.entryTitle {
+  margin: 0;
+  color: var(--paper-ink);
+  font-size: var(--font-size-body);
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.entryOrganization {
+  margin: var(--space-4) 0 0;
+  color: var(--paper-muted);
+  font-size: var(--font-size-caption);
+  font-style: italic;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.entryPeriod {
+  flex: 0 0 auto;
+  max-width: 42%;
+  color: var(--paper-muted);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.skillList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-12);
+}
+
+.skillItem {
+  color: var(--paper-ink);
+  font-size: var(--font-size-caption);
+}
+
+.skillItem + .skillItem::before {
+  margin-right: var(--space-12);
+  color: var(--paper-accent);
+  content: "•";
+}
+
+.harvardSkillList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.harvardSkillItem {
+  color: var(--paper-ink);
+  font-size: var(--font-size-caption);
+}
+
+.harvardSkillItem + .harvardSkillItem::before {
+  margin-right: var(--space-12);
+  color: var(--paper-ink);
+  content: "·";
+}
+
+.linkList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+}
+
+.linkList li {
+  min-width: 0;
+  color: var(--paper-ink);
+  font-size: var(--font-size-caption);
+  overflow-wrap: anywhere;
+}
+
+.linkList a {
+  color: var(--paper-accent);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: var(--space-4);
+}
+
+.harvardClassic .linkList a {
+  color: var(--paper-ink);
+}

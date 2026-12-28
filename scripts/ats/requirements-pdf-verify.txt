@@ -1,0 +1,4 @@
+# Phiên bản thư viện Python đã ghim dùng cho bộ kiểm chứng PDF ATS-04 (đã xác minh trên Python 3.14.4)
+pymupdf==2.0
+pypdf==6.21.1
+Pillow==13.0.0

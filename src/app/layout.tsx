@@ -1,21 +1,22 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import { JobMatchingTasksProvider } from "@/components/job-matching/background-tasks-provider";
+import { AuthProvider } from "@/lib/auth/auth-provider";
+import { cvBuilderMessages } from "@/features/cv-builder/i18n/vi";
 import "./globals.css";
-import { vi } from "./(public)/_content/vi";
 
-// Dùng mô tả chung khi chia sẻ liên kết tới các trang công khai.
+// Metadata chung giữ tên HireUS và mô tả CV Builder đã được dùng trước khi tích hợp route groups.
 export const metadata: Metadata = {
-  title: { default: "HireUS Tools", template: "%s | HireUS Tools" },
-  description: vi.intro,
+  title: { default: cvBuilderMessages.metadata.appTitle, template: "%s | HireUS Tools" },
+  description: cvBuilderMessages.metadata.appDescription,
 };
 
-// Khai báo ngôn ngữ cho trình đọc màn hình, dùng Inter cục bộ và bọc Provider hàng xử lý nền toàn ứng dụng.
+// AuthProvider bao ngoài hàng đợi Job Matching để mọi phân hệ đọc cùng phiên và epoch tài khoản.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" data-scroll-behavior="smooth">
       <body>
-        <JobMatchingTasksProvider>{children}</JobMatchingTasksProvider>
+        <AuthProvider><JobMatchingTasksProvider>{children}</JobMatchingTasksProvider></AuthProvider>
       </body>
     </html>
   );

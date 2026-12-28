@@ -7,7 +7,9 @@ Kiểm tra manifest và code trên nhánh đang làm trước khi dựa vào mô
 
 - Next.js App Router tại `src/app/`, React, TypeScript strict và npm.
 - Alias `@/*` trỏ tới `src/*`; CSS toàn cục và CSS Modules.
-- Baseline hiện tại chưa cấu hình Tailwind, auth hoặc test framework.
+- Candidate đã có Supabase SSR authentication, AuthProvider, protected App Shell, Vitest và test script; không cấu hình Tailwind.
+- README và docs/ là hướng dẫn current setup; core demo specs/SESSION_HANDOFF giữ lịch sử, không suy live verification.
+- Development toolchain ESLint 9.39.5 có exception EXC-FE-ESLINT-001 được duyệt26/12/2026, hết hạn25/01/2027 00:00+07; không nới lint hoặc force peers.
 
 ## Giao diện và tích hợp
 
@@ -103,8 +105,7 @@ npx tsc --noEmit
 npm run build
 ```
 
-Chưa có lệnh test trong baseline; kiểm tra lại `package.json` nếu nhánh đã thay đổi.
-Không thêm test framework cho một sửa không liên quan.
+Manifest hiện có npm test (Vitest). Với thay đổi phù hợp, chạy toàn bộ suite và giữ nguyên coverage; không thêm framework hoặc bỏ tests để đạt PASS. Browser/fullstack runtime scripts cần scope/approval riêng; npm test không chứng minh production integration.
 
 Phần cập nhật tài liệu liên quan trước bàn giao/push thuộc quy trình nhóm ở trên;
 sửa repo khác ngoài phần đó cần yêu cầu phối hợp. Đọc hướng dẫn repo kia trước khi sửa.

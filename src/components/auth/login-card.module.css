@@ -1,0 +1,173 @@
+/* Giao diện đăng nhập dùng chung tuân thủ token màu, khoảng cách và bán kính của ui_context.md. */
+.authShell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-32) var(--space-16);
+  background: var(--surface);
+  color: var(--charred-ash);
+}
+
+.authCard {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  padding: var(--space-32);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--ash-white);
+}
+
+.authHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.authSectionLabel {
+  font-size: var(--font-size-section-label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--muted-ash);
+}
+
+.authTitle {
+  font-size: var(--font-size-page-title);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--charred-ash);
+}
+
+.authSubtitle {
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+  color: var(--muted-ash);
+}
+
+.authBannerWarning {
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.authBannerError {
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.authForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.authField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  color: var(--charred-ash);
+}
+
+.authInput {
+  height: var(--control-height);
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font-size: var(--font-size-body);
+}
+
+.authPrimaryButton {
+  height: var(--control-height);
+  padding: 0 var(--space-24);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--charred-ash);
+  color: var(--ash-white);
+  font-size: var(--font-size-body);
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.authPrimaryButton:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.authPrimaryButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.authSecondaryButton {
+  height: var(--control-height);
+  padding: 0 var(--space-20);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font-size: var(--font-size-body);
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.authSecondaryButton:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.authSecondaryButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.authDivider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  font-size: var(--font-size-caption);
+  color: var(--muted-ash);
+}
+
+.authDivider::before,
+.authDivider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.authActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.authFooterLink {
+  align-self: flex-start;
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  color: var(--ember-core);
+}

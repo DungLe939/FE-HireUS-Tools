@@ -3,19 +3,13 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { serverClient } from "@/lib/supabase/server";
 
-// Layout bảo vệ chung cho toàn bộ các trang cần đăng nhập trong route group (app)/.
-// Xác minh phiên bằng Supabase auth.getUser() trên server rồi bọc nội dung trong AppShell.
-export default async function AppGroupLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+// Bảo vệ mọi trang trong route group app bằng phiên Supabase đã xác minh phía server.
+export default async function AppGroupLayout({ children }: { children: ReactNode }) {
   const client = await serverClient(true);
-  if (!client) redirect("/login");
+  if (!client) redirect("/login?next=%2Fdashboard");
 
   let userEmail: string | null = null;
   let authenticated = false;
-
   try {
     const { data, error } = await client.auth.getUser();
     if (!error && data.user) {
@@ -26,8 +20,7 @@ export default async function AppGroupLayout({
     authenticated = false;
   }
 
-  // Đặt redirect ngoài khối try/catch để không chặn cơ chế điều hướng nội bộ của Next.js.
-  if (!authenticated) redirect("/login");
-
+  // Đặt redirect ngoài try/catch để không bắt nhầm cơ chế điều hướng nội bộ của Next.js.
+  if (!authenticated) redirect("/login?next=%2Fdashboard");
   return <AppShell userEmail={userEmail}>{children}</AppShell>;
 }

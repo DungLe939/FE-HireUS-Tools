@@ -7,6 +7,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -26,6 +27,8 @@ import type {
   SkillGapRecommendation,
 } from "@/app/(app)/job-matching/_lib/job-matching-types";
 import s from "./background-tasks.module.css";
+import { useAuth } from "@/lib/auth/auth-provider";
+import { isAccountEpochCurrent } from "@/lib/auth/auth-session";
 
 // Loại tác vụ chạy nền trong phân hệ Job Matching & Skill Gap.
 export type BackgroundTaskKind = "create" | "retry" | "skillGap";
@@ -161,6 +164,7 @@ export function JobMatchingTasksProvider({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const { accountEpoch } = useAuth();
   const [tasks, setTasks] = useState<BackgroundTask[]>([]);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [latestEvent, setLatestEvent] = useState<TaskCompletionEvent | null>(
@@ -178,6 +182,27 @@ export function JobMatchingTasksProvider({
   const openerRef = useRef<WorkspaceOpener | null>(null);
   const completionListenersRef = useRef<Set<CompletionListener>>(new Set());
   const toastTimersRef = useRef<Map<string, number>>(new Map());
+  const currentAccountEpochRef = useRef(accountEpoch);
+  const previousAccountEpochRef = useRef(accountEpoch);
+
+  // Đồng bộ epoch ở layout phase để request cũ bị chặn ngay sau commit trước khi vẽ giao diện.
+  useLayoutEffect(() => {
+    currentAccountEpochRef.current = accountEpoch;
+  }, [accountEpoch]);
+  // Xóa tác vụ, kết quả tạm và toast khi tài khoản đổi để không lộ dữ liệu của phiên trước.
+  useEffect(() => {
+    if (previousAccountEpochRef.current === accountEpoch) return;
+    previousAccountEpochRef.current = accountEpoch;
+    tasksRef.current = [];
+    runningAnalysisIdsRef.current.clear();
+    ephemeralDetailsRef.current.clear();
+    setTasks([]);
+    setToasts([]);
+    setLatestEvent(null);
+    for (const timer of toastTimersRef.current.values()) window.clearTimeout(timer);
+    toastTimersRef.current.clear();
+    openerRef.current = null;
+  }, [accountEpoch]);
 
   // Cập nhật đồng thời state hiển thị và ref tra cứu nhanh danh sách tác vụ.
   const commitTasks = useCallback(
@@ -272,6 +297,7 @@ export function JobMatchingTasksProvider({
   const startCreateTask = useCallback(
     (input: CreateAnalysisInput, meta: CreateTaskMeta): string => {
       const taskId = nextUniqueId("create");
+      const taskEpoch = accountEpoch;
       const newTask: BackgroundTask = {
         taskId,
         analysisId: null,
@@ -293,6 +319,7 @@ export function JobMatchingTasksProvider({
       void (async () => {
         try {
           const detail = await createAnalysis(input);
+          if (!isAccountEpochCurrent(taskEpoch, currentAccountEpochRef.current)) return;
           if (detail.persisted === false) {
             ephemeralDetailsRef.current.set(detail.id, detail);
           }
@@ -360,6 +387,7 @@ export function JobMatchingTasksProvider({
             });
           }
         } catch (error) {
+          if (!isAccountEpochCurrent(taskEpoch, currentAccountEpochRef.current)) return;
           const formatted = formatJobMatchingError(error);
           commitTasks((prev) =>
             prev.map((item) =>
@@ -386,7 +414,7 @@ export function JobMatchingTasksProvider({
 
       return taskId;
     },
-    [commitTasks, emitCompletion, pushToast],
+    [accountEpoch, commitTasks, emitCompletion, pushToast],
   );
 
   // Chạy tác vụ thử lại bước lỗi ở nền (POST /job-matching/analyses/:id/retry).
@@ -399,6 +427,7 @@ export function JobMatchingTasksProvider({
       if (existing) return existing.taskId;
 
       const taskId = nextUniqueId("retry");
+      const taskEpoch = accountEpoch;
       runningAnalysisIdsRef.current.add(detail.id);
       const jdTitle =
         detail.jobDescription.title || "Tin tuyển dụng chưa đặt tiêu đề";
@@ -428,6 +457,7 @@ export function JobMatchingTasksProvider({
       void (async () => {
         try {
           const updated = await retryAnalysis(detail.id);
+          if (!isAccountEpochCurrent(taskEpoch, currentAccountEpochRef.current)) return;
           emitCompletion({
             taskId,
             kind: "retry",
@@ -459,6 +489,7 @@ export function JobMatchingTasksProvider({
             });
           }
         } catch (error) {
+          if (!isAccountEpochCurrent(taskEpoch, currentAccountEpochRef.current)) return;
           const formatted = formatJobMatchingError(error);
           pushToast({
             tone: "danger",
@@ -470,14 +501,16 @@ export function JobMatchingTasksProvider({
             isAuthError: formatted.isAuthError,
           });
         } finally {
-          runningAnalysisIdsRef.current.delete(detail.id);
-          commitTasks((prev) => prev.filter((item) => item.taskId !== taskId));
+          if (isAccountEpochCurrent(taskEpoch, currentAccountEpochRef.current)) {
+            runningAnalysisIdsRef.current.delete(detail.id);
+            commitTasks((prev) => prev.filter((item) => item.taskId !== taskId));
+          }
         }
       })();
 
       return taskId;
     },
-    [commitTasks, emitCompletion, pushToast],
+    [accountEpoch, commitTasks, emitCompletion, pushToast],
   );
 
   // Chạy tác vụ sinh gợi ý Skill Gap ở nền (JM-F04 -> POST /job-matching/analyses/:id/skill-gap).
@@ -493,6 +526,7 @@ export function JobMatchingTasksProvider({
       if (existing) return existing.taskId;
 
       const taskId = nextUniqueId("skillgap");
+      const taskEpoch = accountEpoch;
       runningAnalysisIdsRef.current.add(detail.id);
       const jdTitle =
         detail.jobDescription.title || "Tin tuyển dụng chưa đặt tiêu đề";
@@ -518,6 +552,7 @@ export function JobMatchingTasksProvider({
       void (async () => {
         try {
           const response = await generateSkillGap(detail.id, payload);
+          if (!isAccountEpochCurrent(taskEpoch, currentAccountEpochRef.current)) return;
           emitCompletion({
             taskId,
             kind: "skillGap",
@@ -539,6 +574,7 @@ export function JobMatchingTasksProvider({
             actionLabel: "Xem hướng cải thiện",
           });
         } catch (error) {
+          if (!isAccountEpochCurrent(taskEpoch, currentAccountEpochRef.current)) return;
           const formatted = formatJobMatchingError(error);
           pushToast({
             tone: "danger",
@@ -550,14 +586,16 @@ export function JobMatchingTasksProvider({
             isAuthError: formatted.isAuthError,
           });
         } finally {
-          runningAnalysisIdsRef.current.delete(detail.id);
-          commitTasks((prev) => prev.filter((item) => item.taskId !== taskId));
+          if (isAccountEpochCurrent(taskEpoch, currentAccountEpochRef.current)) {
+            runningAnalysisIdsRef.current.delete(detail.id);
+            commitTasks((prev) => prev.filter((item) => item.taskId !== taskId));
+          }
         }
       })();
 
       return taskId;
     },
-    [commitTasks, emitCompletion, pushToast],
+    [accountEpoch, commitTasks, emitCompletion, pushToast],
   );
 
   // Thử lại một tác vụ tạo mới bị lỗi ngay từ thẻ tiến trình ở cột trái.
