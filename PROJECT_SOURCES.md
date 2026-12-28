@@ -1,39 +1,20 @@
-# Nguồn yêu cầu HireUS Tools
+# Nguồn yêu cầu và trạng thái tài liệu HireUS
 
-## Tìm checkout tài liệu
+Nguồn hành vi ưu tiên là Docs-HireUS-Tools docs/PA02/Submission/Requirements_Analysis.md v1.1 (13/11/2026). Checkout chính thức đã review tại revision87117be061e86a5f23037ef61953dfb34b0e0edd. Khi cùng nội dung có revision mới, đối chiếu nội dung/lịch sử, không dùng mtime hoặc code hiện tại để sửa lại requirement.
 
-Trong workspace HireUS-Tools, repo tài liệu là `../documents/` tính từ repo này.
-Tên GitHub là Docs-HireUS-Tools; một số bản cũ gọi là CNPM-Docs.
-Nếu mở repo độc lập, dùng checkout tài liệu được cung cấp thay vì yêu cầu đổi tên.
-Không có nguồn thì hỏi đường dẫn và tiếp tục phần kỹ thuật độc lập.
+Trong workspace chuẩn, documents là repository song song với Frontend. Với isolated candidate, đường dẫn ../documents có thể không tồn tại; dùng checkout documents được người dùng cấp, không tự clone/fetch/sync hoặc đổi tên để làm link hợp lệ. Source quy tắc là .agents/rules/source-of-truth.md trong repo tài liệu.
 
-## Nội dung và phiên bản
+| Loại nguồn | File trong documents checkout | Cách dùng |
+| --- | --- | --- |
+| PA01 | docs/PA01/Submission/Project_Proposal.md | Bối cảnh/kế hoạch, chỉ phần chưa bị PA02 thay |
+| PA02 v1.1 | docs/PA02/Submission/Requirements_Analysis.md | FR/BR/NFR/UC và behavior ưu tiên |
+| PA03 v1.0 | docs/PA03/Submission/Design_Report.md | Kiến trúc/schema design target, không tự là business approval |
+| PA04 v1.0 | docs/PA04/Submission/Test_Report.md | Test/evidence lịch sử, không chứng minh current integrated runtime |
 
-Đọc [quy tắc nguồn](../documents/.agents/rules/source-of-truth.md).
-Theo chỉ dẫn của nhóm, khi cùng nội dung có mâu thuẫn, dùng **phiên bản nội dung
-mới nhất**; xét revision/lịch sử thay đổi, không dùng ngày copy file.
+Approved route/auth decisions GR-FE-01.2A.1/1.2B bổ sung nơi PA02 chưa chốt: public /, unified /login có signup/Google, safe deep-link return/default /dashboard, protected App Shell và independent API auth. Không tự chốt Profile mapping còn thiếu.
 
-| Cần xác định | Đọc |
-| --- | --- |
-| Hành vi hiện tại của 4 phân hệ | [Requirements Analysis](../documents/docs/Week02/Submission/Requirements_Analysis.md) và [HTML](../documents/docs/Week02/Submission/Requirements_Analysis.html) |
-| Bối cảnh, nhân sự/kế hoạch ban đầu | [Proposal](../documents/docs/Week01/Submission/Project_Proposal.md), trong phạm vi chưa bị bản mới thay |
-| Bài nguồn/ghi chú tổng hợp | [README Week02](../documents/docs/Week02/Submission/README.md), đối chiếu bản nộp mới hơn |
-| Bài nộp | Template và thông báo của đợt tương ứng trong repo tài liệu |
+Requirement/code conflict phải được ghi gap và owner. Ví dụ FR-JM-11 yêu cầu confirmation trước scoring; code/Backend contract một bước có note17/12 nhưng approval provenance cần Dũng/Tech Lead đối chiếu. Không đổi PA02 hoặc thêm lại feature chỉ để docs khớp.
 
-Spec/plan/tasks ở repo này chỉ ghi phần triển khai và dẫn nguồn. Không tự chọn auth,
-quyền truy cập, Profile schema hoặc công thức chưa được quyết định.
-Nếu bản mới tự mâu thuẫn hoặc chưa xác định được thứ tự, hỏi phần cần quyết định
-và tiếp tục việc độc lập. Kế hoạch/prototype không chứng minh implementation.
+Backend sở hữu contracts, xem [contracts/README.md](contracts/README.md). Frontend consumer adapters không là contract nguồn thứ hai. Current operational guides: [README](README.md), [architecture/auth/API](docs/architecture-api.md), [CV/PDF](docs/cv-builder-pdf.md), [testing/deployment](docs/testing-deployment.md).
 
-## Truy vết và chủ sở hữu
-
-Ghi commit/revision và các đường dẫn nguồn dùng cho tính năng.
-Nguồn có sửa local thì ghi rõ file và diff/hash liên quan.
-Backend sở hữu HTTP contract; xem [contracts/README.md](contracts/README.md).
-FE tích hợp ghi phiên bản contract và dẫn về nguồn đó.
-
-Chỉ sửa tài liệu hoặc repo khác khi tác vụ gồm phần phối hợp đó; đọc hướng dẫn repo
-kia trước. Quy trình bàn giao/push của nhóm gồm đối chiếu và sửa tài liệu kỹ thuật,
-tổng hợp liên quan đến thay đổi; yêu cầu nghiệp vụ vẫn chỉ đổi theo quyết định mới
-có nguồn. Dùng skill `docs-maintenance` trong checkout tài liệu để sửa/gộp/bỏ bản
-dẫn xuất lỗi thời và cập nhật callers. Không tự sync Git/Drive chỉ vì đang đọc nguồn.
+Core demo specs và SESSION_HANDOFF giữ lịch sử theo thời điểm, không thay current source hoặc verification. Chỉ sửa repo tài liệu khi có phạm vi riêng; không commit/push/pull/merge do tác vụ đọc/đối chiếu này.

@@ -18,8 +18,14 @@ export function getSupabaseBrowserClient(): SupabaseClient | null {
   }
 
   if (!browserClient) {
-    browserClient = createBrowserClient(config.url, config.publishableKey);
+    // Tắt cache toàn cục của thư viện để reset có thể đọc cookie mới sau chuyển tài khoản đa tab.
+    browserClient = createBrowserClient(config.url, config.publishableKey, { isSingleton: false });
   }
 
   return browserClient;
+}
+
+// Hủy singleton để lần đồng bộ kế tiếp nạp lại cookie Supabase mới nhất từ trình duyệt.
+export function resetSupabaseBrowserClient(): void {
+  browserClient = null;
 }

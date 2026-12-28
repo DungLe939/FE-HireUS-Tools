@@ -144,4 +144,3 @@ describe("executeAuthenticatedFetch", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
-

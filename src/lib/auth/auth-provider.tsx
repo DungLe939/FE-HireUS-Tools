@@ -9,11 +9,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { usePathname, useRouter } from "next/navigation";
+import { getSupabaseBrowserClient, resetSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseAuthConfigured } from "@/lib/supabase/config";
 import {
   sanitizePostLoginPath,
+  SessionReadGuard,
   type AccessTokenOptions,
   type AuthActionResult,
   type AuthContextValue,
@@ -67,6 +68,8 @@ function mapSupabaseUser(user: { id: string; email?: string | null } | null | un
 // Quản lý phiên đăng nhập Supabase Auth dùng chung cho CV Builder và các phân hệ khác.
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const [sessionSyncRevision, setSessionSyncRevision] = useState(0);
   const authConfigured = isSupabaseAuthConfigured();
   const [authState, setAuthState] = useState<AuthCoordinatorSnapshot>(() => ({
     status: authConfigured ? "checking" : "unconfigured",
@@ -81,22 +84,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }),
   );
 
-  // Khởi tạo phiên hiện tại và lắng nghe thay đổi đăng nhập/đăng xuất/refresh token của Supabase.
+  // Nạp lại cookie session khi route đổi hoặc tab hoạt động lại sau Server Action/OAuth.
   useEffect(() => {
     if (!authConfigured) {
       return;
     }
+    resetSupabaseBrowserClient();
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
       return;
     }
 
     let isMounted = true;
+    const sessionReadGuard = new SessionReadGuard();
 
-    supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (!isMounted) {
+    // Cookie do Server Action hoặc tab khác có thể đổi ngoài BroadcastChannel của client.
+    const syncFromCookie = async () => {
+      const readVersion = sessionReadGuard.beginRead();
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (!isMounted || !sessionReadGuard.isCurrent(readVersion)) {
           return;
         }
         if (error) {
@@ -108,16 +115,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           accessToken: data.session?.access_token,
           expiresAt: data.session?.expires_at,
         });
-      })
-      .catch(() => {
-        if (isMounted) {
+      } catch {
+        if (isMounted && sessionReadGuard.isCurrent(readVersion)) {
           coordinator.syncSession(null, "unauthenticated");
         }
-      });
+      }
+    };
+    void syncFromCookie();
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      sessionReadGuard.invalidate();
       if (!isMounted) {
         return;
       }
@@ -139,11 +148,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     });
 
+    // Đồng bộ cookie khi người dùng quay lại tab sau khi đăng xuất hoặc đổi tài khoản ở tab khác.
+    const syncWhenVisible = () => {
+      if (document.visibilityState === "visible") {
+        setSessionSyncRevision((revision) => revision + 1);
+      }
+    };
+    window.addEventListener("focus", syncWhenVisible);
+    document.addEventListener("visibilitychange", syncWhenVisible);
+
     return () => {
       isMounted = false;
+      sessionReadGuard.invalidate();
+      window.removeEventListener("focus", syncWhenVisible);
+      document.removeEventListener("visibilitychange", syncWhenVisible);
       subscription.unsubscribe();
     };
-  }, [authConfigured, coordinator]);
+  }, [authConfigured, coordinator, pathname, sessionSyncRevision]);
 
   // Trả snapshot đồng bộ về epoch và userId hiện tại để caller khóa phạm vi trước khi gửi request.
   const getSessionContext = useCallback((): AuthSessionContext => {
@@ -207,7 +228,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Bắt đầu OAuth Google PKCE, quay về /auth/callback kèm đích điều hướng hợp lệ.
   const signInWithGoogle = useCallback(
-    async (nextPath = "/cv-builder"): Promise<AuthActionResult> => {
+    async (nextPath = "/dashboard"): Promise<AuthActionResult> => {
       const supabase = getSupabaseBrowserClient();
       if (!supabase || typeof window === "undefined") {
         return {
@@ -216,7 +237,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       }
 
-      const safeNext = sanitizePostLoginPath(nextPath, "/cv-builder");
+      const safeNext = sanitizePostLoginPath(nextPath, "/dashboard");
       const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",

@@ -1,13 +1,12 @@
 import type { NextConfig } from "next";
 
-// Cho phép kịch bản kiểm thử trình duyệt cục bộ dùng thư mục build riêng để không xung đột khóa .next/dev/lock.
+// Cấu hình Next giữ chế độ build cô lập, runtime Chromium cho PDF và các thiết lập bảo vệ của upstream.
 const customDistDir = process.env.HIREUS_NEXT_DIST_DIR?.trim();
-
 const nextConfig: NextConfig = {
   ...(customDistDir ? { distDir: customDistDir } : {}),
-  // Giữ playwright-core chạy bằng Node require gốc thay vì bị Turbopack/Webpack đóng gói sai.
+  devIndicators: false,
+  agentRules: false,
   serverExternalPackages: ["playwright-core"],
-  // Đưa các tệp font Inter tĩnh và CSS mẫu CV vào bundle triển khai của Route xuất PDF.
   outputFileTracingIncludes: {
     "/api/cv-builder/export-pdf": [
       "./assets/fonts/inter/**/*",
@@ -16,8 +15,8 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    // Giới hạn chế độ nâng cấp do agent đề xuất vào các bản cập nhật bảo mật.
-    agentUpgrade: "security",
+    // Tắt việc Next tự ghi lại tài liệu agent trong workspace khi chạy dev/build.
+    agentUpgrade: false,
   },
 };
 

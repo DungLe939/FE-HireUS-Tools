@@ -587,8 +587,16 @@ async function signInOnPage(page, baseUrl, account) {
   await page.goto(`${baseUrl}/login?next=/cv-builder`, { waitUntil: "networkidle" });
   await page.locator('input[type="email"]').fill(account.email);
   await page.locator('input[type="password"]').fill(account.password);
-  await page.locator('button[type="submit"]').click();
-  await page.waitForURL(/\/cv-builder/, { timeout: 20_000 });
+  // Chọn theo tên truy cập để không nhầm nút Google OAuth cùng thuộc kiểu submit.
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  // Xác nhận route và trạng thái user thật sau login, không để URL chuyển tạm thời thành PASS.
+  try {
+    await page.waitForURL((url) => url.pathname === "/cv-builder", { timeout: 20_000 });
+    await page.getByText(`Tài khoản: ${account.email}`, { exact: true }).waitFor({ timeout: 10_000 });
+  } catch (error) {
+    console.error("[MOCK-BROWSER] Login chưa xác nhận được phiên ở route đích:", page.url(), await page.locator("body").innerText());
+    throw error;
+  }
 }
 
 async function main() {
@@ -783,13 +791,14 @@ async function main() {
 
       // Tab 2 đăng xuất A và đăng nhập User B trong cùng BrowserContext.
       await tab2.goto(`${appUrl}/cv-builder`, { waitUntil: "networkidle" });
-      await tab2.getByRole("button", { name: "Đăng xuất" }).click();
+      await tab2.locator("aside").getByRole("button", { name: "Đăng xuất" }).click();
       await tab2.waitForURL(/\/login/, { timeout: 15_000 });
       await signInOnPage(tab2, appUrl, USER_B);
       await tab1.bringToFront();
 
       // Đợi Tab 1 tự đồng bộ sang tài khoản User B qua auth state sync của trình duyệt.
-      await tab1.getByText(`Tài khoản: ${USER_B.email}`).waitFor({ timeout: 15_000 });
+      await tab1.getByTitle(USER_B.email).first().waitFor({ timeout: 15_000 });
+
       await tab1.getByText("CV Riêng Của User B").first().waitFor({ timeout: 10_000 });
 
       // Thả HTTP 401 trễ cho request DELETE cũ của User A.
@@ -810,7 +819,7 @@ async function main() {
       await tab1.locator("#achievement-title").fill("Bản nháp modal của User B");
       const patchCountBeforeSwitch = state.patchRequests.length;
 
-      await tab2.getByRole("button", { name: "Đăng xuất" }).click();
+      await tab2.locator("aside").getByRole("button", { name: "Đăng xuất" }).click();
       await tab2.waitForURL(/\/login/, { timeout: 15_000 });
       await signInOnPage(tab2, appUrl, USER_A);
       await tab1.bringToFront();
@@ -836,12 +845,12 @@ async function main() {
       await tab1.getByRole("button", { name: "Thêm từ ngân hàng thành tựu" }).click();
       await tab1.getByText("Dự án GitHub đã đổi tên").waitFor({ timeout: 10_000 });
 
-      await tab2.getByRole("button", { name: "Đăng xuất" }).click();
+      await tab2.locator("aside").getByRole("button", { name: "Đăng xuất" }).click();
       await tab2.waitForURL(/\/login/, { timeout: 15_000 });
       await signInOnPage(tab2, appUrl, USER_B);
       await tab1.bringToFront();
 
-      await tab1.getByText(USER_B.email).waitFor({ timeout: 15_000 });
+      await tab1.getByTitle(USER_B.email).first().waitFor({ timeout: 15_000 });
       // Thả phản hồi trễ của SeekerBot User A sau khi Tab 1 đã là User B.
       aiGate.resolve({
         status: 200,
@@ -868,6 +877,285 @@ async function main() {
       await tab1.getByText("Thành tựu riêng của User B").waitFor({ timeout: 10_000 });
       await context.close();
       console.log("[MOCK-BROWSER] PASS Kịch bản 4: Account switching đa tab cô lập Dashboard, Modal, Achievement Picker & SeekerBot.");
+    }
+
+    // KỊCH BẢN 5: Kiểm tra thao tác người dùng, accessibility cơ bản và bố cục mobile của SeekerBot.
+    {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await context.newPage();
+      await signInOnPage(page, appUrl, USER_A);
+      await page.goto(`${appUrl}/cv-builder/new`, { waitUntil: "networkidle" });
+      // Chạy axe-core đã có sẵn trong toolchain để rà WCAG trên màn hình CV Builder mobile.
+      await page.addScriptTag({ path: path.resolve("node_modules/axe-core/axe.min.js") });
+      const accessibility = await page.evaluate(async () =>
+        window.axe.run(document, {
+          runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+        }),
+      );
+      // Lấy DOM node, style tính toán và tên hiển thị để Tech Lead có thể review manual item.
+      const incompleteDom = await page.evaluate(
+        (checks) =>
+          checks.flatMap((check) =>
+            check.nodes.flatMap((node) =>
+              node.target.map((selector) => {
+                const element = document.querySelector(selector);
+                if (!element) {
+                  return { id: check.id, selector, found: false };
+                }
+                const style = getComputedStyle(element);
+                const control = element instanceof HTMLElement ? element : null;
+                const labels = element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement
+                  ? Array.from(element.labels ?? []).map((label) => label.innerText.trim())
+                  : [];
+                const ancestors = [];
+                for (let parent = element, depth = 0; parent && depth < 6; parent = parent.parentElement, depth += 1) {
+                  const parentStyle = getComputedStyle(parent);
+                  ancestors.push({
+                    tagName: parent.tagName,
+                    className: typeof parent.className === "string" ? parent.className : "",
+                    visibleText: (parent.textContent ?? "").trim().slice(0, 100),
+                    color: parentStyle.color,
+                    backgroundColor: parentStyle.backgroundColor,
+                    backgroundImage: parentStyle.backgroundImage,
+                    opacity: parentStyle.opacity,
+                  });
+                }
+                return {
+                  id: check.id,
+                  selector,
+                  found: true,
+                  tagName: element.tagName,
+                  role: element.getAttribute("role"),
+                  visibleText: (element.textContent ?? "").trim().slice(0, 180),
+                  ariaHidden: element.getAttribute("aria-hidden"),
+                  ariaLabel: element.getAttribute("aria-label"),
+                  ariaLabelledBy: element.getAttribute("aria-labelledby"),
+                  title: element.getAttribute("title"),
+                  associatedLabels: labels,
+                  computed: {
+                    color: style.color,
+                    backgroundColor: style.backgroundColor,
+                    fontSize: style.fontSize,
+                    fontWeight: style.fontWeight,
+                    opacity: style.opacity,
+                  },
+                  ancestors,
+                  interaction: {
+                    tabIndex: control?.tabIndex ?? null,
+                    disabled: control && "disabled" in control ? Boolean(control.disabled) : null,
+                    ariaExpanded: element.getAttribute("aria-expanded"),
+                    ariaPressed: element.getAttribute("aria-pressed"),
+                  },
+                };
+              }),
+            ),
+          ),
+        accessibility.incomplete.map((check) => ({
+          id: check.id,
+          nodes: check.nodes.map((node) => ({ target: node.target })),
+        })),
+      );
+      const backLink = page.getByRole("link", { name: /CV của tôi/ });
+      // Xác nhận tên truy cập chứa nhãn hiển thị và mũi tên chỉ là ký hiệu trang trí.
+      assert.match(await backLink.innerText(), /CV của tôi/);
+      assert.equal(await backLink.locator('span[aria-hidden="true"]').innerText(), "←");
+      const defaultLinkStyle = await backLink.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { text: element.innerText, color: style.color, backgroundColor: style.backgroundColor };
+      });
+      // Tính tương phản foreground với nền đặc gần nhất thay vì coi nền trong suốt là màu đen.
+      const measureContrast = (selector) =>
+        page.evaluate((targetSelector) => {
+          const element = document.querySelector(targetSelector);
+          if (!element) throw new Error(`Không tìm thấy phần tử ${targetSelector} để đo contrast.`);
+          const rgb = (value) => (value.match(/[\d.]+/g) ?? []).map(Number);
+          const foreground = rgb(getComputedStyle(element).color).slice(0, 3);
+          let background = null;
+          for (let current = element; current; current = current.parentElement) {
+            const channels = rgb(getComputedStyle(current).backgroundColor);
+            if (channels.length < 4 || channels[3] > 0) {
+              background = channels.slice(0, 3);
+              break;
+            }
+          }
+          if (!background) throw new Error(`Không tìm thấy nền đặc cho ${targetSelector}.`);
+          const luminance = (channels) => {
+            const values = channels.map((channel) => {
+              const normalized = channel / 255;
+              return normalized <= 0.04045
+                ? normalized / 12.92
+                : ((normalized + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2];
+          };
+          const first = luminance(foreground);
+          const second = luminance(background);
+          return {
+            ratio: (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05),
+            foreground,
+            background,
+          };
+        }, selector);
+      const defaultContrast = await measureContrast('header a[href="/cv-builder"]');
+      assert.ok(defaultContrast.ratio >= 4.5, `Contrast link mặc định phải đạt 4.5:1; nhận ${defaultContrast.ratio}.`);
+      await backLink.hover();
+      const hoverLinkStyle = await backLink.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { color: style.color, backgroundColor: style.backgroundColor };
+      });
+      const hoverContrast = await measureContrast('header a[href="/cv-builder"]');
+      assert.ok(hoverContrast.ratio >= 4.5, `Contrast link hover phải đạt 4.5:1; nhận ${hoverContrast.ratio}.`);
+      await backLink.focus();
+      const focusLinkStyle = await backLink.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          color: style.color,
+          outlineColor: style.outlineColor,
+          outlineStyle: style.outlineStyle,
+          outlineWidth: style.outlineWidth,
+        };
+      });
+      const focusContrast = await measureContrast('header a[href="/cv-builder"]');
+      assert.ok(focusContrast.ratio >= 4.5, `Contrast link focus phải đạt 4.5:1; nhận ${focusContrast.ratio}.`);
+      const draftNotice = "Bản nháp chỉ lưu trong phiên cho đến khi bạn bật lưu cục bộ Development và lưu CV.";
+      const draftDisclosure = page.locator("summary[aria-label]").first();
+      assert.equal(await draftDisclosure.getAttribute("aria-label"), draftNotice);
+      assert.equal(await draftDisclosure.locator('[aria-hidden="true"]').innerText(), "i");
+      const disclosureContrast = await measureContrast("summary[aria-label]");
+      assert.ok(
+        disclosureContrast.ratio >= 4.5,
+        `Contrast disclosure thông tin phải đạt 4.5:1; nhận ${disclosureContrast.ratio}.`,
+      );
+      await draftDisclosure.focus();
+      await page.keyboard.press("Enter");
+      const disclosureOpened = await draftDisclosure.evaluate((element) => element.parentElement?.open === true);
+      const disclosureNoteVisible = await page.getByText(draftNotice, { exact: true }).isVisible();
+      await page.keyboard.press("Enter");
+      const disclosureClosed = await draftDisclosure.evaluate((element) => element.parentElement?.open === false);
+      assert.equal(disclosureOpened, true, "Disclosure thông tin nháp phải mở được bằng bàn phím.");
+      assert.equal(disclosureNoteVisible, true, "Disclosure phải công bố nội dung trợ giúp khi mở.");
+      assert.equal(disclosureClosed, true, "Disclosure thông tin nháp phải đóng được bằng bàn phím.");
+      console.log(
+        "[A11Y_INTERACTION] " +
+          JSON.stringify({
+            defaultLinkStyle,
+            defaultContrast,
+            hoverLinkStyle,
+            hoverContrast,
+            focusLinkStyle,
+            focusContrast,
+            disclosureContrast,
+            disclosureOpened,
+            disclosureNoteVisible,
+            disclosureClosed,
+          }),
+      );
+      console.log(
+        "[A11Y] " +
+          JSON.stringify({
+            violations: accessibility.violations.map((violation) => ({
+              id: violation.id,
+              impact: violation.impact,
+              description: violation.description,
+              examples: violation.nodes.slice(0, 3).map((node) => ({
+                target: node.target,
+                summary: node.failureSummary,
+              })),
+            })),
+            incomplete: accessibility.incomplete.map((check) => ({
+              id: check.id,
+              description: check.description,
+              nodeCount: check.nodes.length,
+            })),
+            incompleteDom,
+            passes: accessibility.passes.length,
+          }),
+      );
+      const initialSummary = "Tóm tắt CV ban đầu do người dùng nhập.";
+      await page.locator("#cv-summary").fill(initialSummary);
+      const persistedBefore = JSON.stringify(state.cvsByUser[USER_A.id]);
+
+      const prompt = page.getByLabel("Yêu cầu cải thiện CV");
+      await prompt.fill("Cải thiện phần giới thiệu giúp tôi");
+      await prompt.focus();
+      await page.keyboard.press("Tab");
+      assert.equal(
+        await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
+        "Gửi yêu cầu SeekerBot",
+        "Điều hướng bàn phím từ prompt phải đến nút gửi có tên truy cập.",
+      );
+      for (const width of [360, 390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 844 });
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          true,
+          `Trang CV Builder không được tràn ngang ở viewport ${width}px.`,
+        );
+      }
+
+      await page.getByRole("button", { name: "Gửi yêu cầu SeekerBot" }).click();
+      const review = page.getByRole("region", { name: "SeekerBot đề xuất thay thế" });
+      await review.waitFor({ timeout: 10_000 });
+      assert.equal(await page.locator("#cv-summary").inputValue(), initialSummary, "Gợi ý không tự sửa CV.");
+
+      await review.getByRole("button", { name: "Chấp nhận gợi ý" }).click();
+      await page.waitForFunction(
+        () => document.querySelector("#cv-summary")?.value === "Mô tả đã cải thiện.",
+        { timeout: 10_000 },
+      );
+      await page.getByRole("button", { name: "Hoàn tác" }).click();
+      assert.equal(await page.locator("#cv-summary").inputValue(), initialSummary, "Hoàn tác phải phục hồi nội dung ban đầu.");
+
+      await prompt.fill("Cải thiện phần giới thiệu giúp tôi");
+      await page.getByRole("button", { name: "Gửi yêu cầu SeekerBot" }).click();
+      const secondReview = page.getByRole("region", { name: "SeekerBot đề xuất thay thế" }).last();
+      await secondReview.waitFor({ timeout: 10_000 });
+      await secondReview.getByRole("button", { name: "Bỏ qua" }).click();
+      assert.equal(await page.locator("#cv-summary").inputValue(), initialSummary, "Bỏ qua không được sửa CV.");
+
+      // Chặn request tại browser để tạo lỗi mạng thật ở phía client rồi kiểm tra thao tác thử lại.
+      await page.route("**/api/v1/seekerbot/suggestions", (route) => route.abort("failed"));
+      await prompt.fill("Cải thiện phần giới thiệu giúp tôi");
+      await page.getByRole("button", { name: "Gửi yêu cầu SeekerBot" }).click();
+      await page
+        .getByRole("alert")
+        .filter({ has: page.getByRole("button", { name: "Thử lại" }) })
+        .waitFor({ timeout: 10_000 });
+      const retryButton = page.getByRole("button", { name: "Thử lại" });
+      await retryButton.waitFor({ state: "visible", timeout: 10_000 });
+      await page.unroute("**/api/v1/seekerbot/suggestions");
+      await retryButton.click();
+      await page.getByRole("region", { name: "SeekerBot đề xuất thay thế" }).last().waitFor({ timeout: 10_000 });
+      assert.equal(await page.locator("#cv-summary").inputValue(), initialSummary, "Retry chỉ đưa gợi ý, không tự áp dụng.");
+
+      assert.equal(
+        JSON.stringify(state.cvsByUser[USER_A.id]),
+        persistedBefore,
+        "Các thao tác gợi ý, bỏ qua và hoàn tác không tự lưu CV lên Backend.",
+      );
+      await context.close();
+      console.log("[MOCK-BROWSER] PASS Kịch bản 5: SeekerBot apply/dismiss/undo/retry, không tự sửa/lưu CV, keyboard labels & mobile overflow.");
+    }
+
+    // KỊCH BẢN 6: Smoke-test route Job Matching và VMI với mock Backend chưa cung cấp nghiệp vụ thật.
+    {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(error.message));
+      await signInOnPage(page, appUrl, USER_A);
+
+      const jobMatchingResponse = await page.goto(`${appUrl}/job-matching`, { waitUntil: "domcontentloaded" });
+      assert.equal(jobMatchingResponse?.status(), 200, "Route Job Matching phải tải qua App Shell.");
+      await page.getByRole("heading", { name: "Lịch sử phân tích" }).waitFor({ timeout: 10_000 });
+
+      const vmiResponse = await page.goto(`${appUrl}/vmi`, { waitUntil: "domcontentloaded" });
+      assert.equal(vmiResponse?.status(), 200, "Route VMI phải tải qua App Shell.");
+      await page.getByRole("heading", { name: "Phỏng vấn thử" }).waitFor({ timeout: 10_000 });
+      await page.waitForTimeout(300);
+      assert.deepEqual(pageErrors, [], "Hai route module không được phát sinh uncaught browser errors.");
+      await context.close();
+      console.log("[MOCK-BROWSER] PASS Kịch bản 6: Job Matching/VMI route smoke với Backend nghiệp vụ chưa kết nối.");
     }
 
     console.log("[MOCK-BROWSER] PASS TOÀN BỘ KIỂM THỬ TRÌNH DUYỆT MOCK.");

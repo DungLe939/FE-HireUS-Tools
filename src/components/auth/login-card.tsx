@@ -18,7 +18,7 @@ export function navigateAfterLogin(
   nextPath?: string,
   assignNavigation?: (url: string) => void,
 ): string {
-  const safePath = sanitizePostLoginPath(nextPath, "/cv-builder");
+  const safePath = sanitizePostLoginPath(nextPath, "/dashboard");
   if (assignNavigation) {
     assignNavigation(safePath);
   } else if (typeof window !== "undefined") {
@@ -38,7 +38,7 @@ export function LoginCard({ nextPath, reason, oauthError }: LoginCardProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(() =>
     oauthError ? "Đăng nhập OAuth chưa hoàn tất. Vui lòng thử lại." : null,
   );
-  const safeNext = sanitizePostLoginPath(nextPath, "/cv-builder");
+  const safeNext = sanitizePostLoginPath(nextPath, "/dashboard");
 
   // Gửi thông tin đăng nhập tới Supabase Auth; thành công thì chuyển về route đích.
   async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {

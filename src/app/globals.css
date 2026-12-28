@@ -1,3 +1,4 @@
+/* Hợp nhất token UI dùng chung của upstream với màu và vùng xem PDF riêng của CV Builder. */
 :root {
   color-scheme: light;
   --ash-white: #fffbf7;
@@ -19,15 +20,13 @@
   --status-warning-bg: #fefce8;
   --status-success: #166534;
   --status-success-bg: #f0fdf4;
-
-  /* Bề mặt trung tính dành riêng cho Print Preview toàn màn hình theo hướng PDF viewer. */
   --cv-viewer-shell: #202226;
   --cv-viewer-rail: #30333a;
   --cv-viewer-canvas: #17191d;
   --cv-viewer-line: #3a3d43;
   --cv-viewer-muted: #c1c4c9;
 
-  --font-family-sans: var(--font-inter), system-ui, sans-serif;
+  --font-family-sans: "Inter Variable", system-ui, sans-serif;
   --font-size-page-title: 24px;
   --font-size-detail-title: 28px;
   --font-size-marketing-h1: clamp(32px, 4.2vw, 48px);
@@ -60,17 +59,39 @@
   --focus-ring-width: 2px;
   --focus-ring-offset: 3px;
   --content-width: 1280px;
+
+  /* Alias đang được dùng bởi Job Matching, Dashboard, VMI và App Shell upstream. */
+  --pill: var(--radius-pill);
+  --card: var(--radius-card);
+  --container-radius: var(--radius-container);
+  --inner: var(--radius-row);
+  --input-radius: var(--radius-control);
+  --hero: var(--font-size-marketing-h1);
+  --heading: var(--font-size-marketing-h2);
+  --title: var(--font-size-detail-title);
+  --page-title: var(--font-size-page-title);
+  --brand: 24px;
+  --card-title: var(--font-size-card-title);
+  --body: var(--font-size-body);
+  --caption: var(--font-size-caption);
+  --label: var(--font-size-section-label);
 }
 
 html {
   min-height: 100%;
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  overflow-x: clip;
 }
 
 body {
   min-height: 100vh;
   color: var(--charred-ash);
   background: var(--ash-white);
-  font-family: var(--font-family-sans);
+  font: 400 var(--body)/1.5 var(--font-family-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -93,6 +114,10 @@ select {
   font: inherit;
 }
 
+button {
+  cursor: pointer;
+}
+
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--charred-ash);
   outline-offset: var(--focus-ring-offset);
@@ -101,4 +126,15 @@ select {
 ::selection {
   color: var(--charred-ash);
   background: var(--soft-ember);
+}
+
+.lucide {
+  flex: none;
+  stroke-width: 1.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

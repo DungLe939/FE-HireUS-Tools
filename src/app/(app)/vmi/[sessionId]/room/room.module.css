@@ -1,0 +1,731 @@
+/*
+ * Giao diện phòng phỏng vấn tập trung lấy cảm hứng từ bố cục AI Interview Stage tối giản + HireUS Thermal Orb.
+ * Tuân thủ 100% token trong src/app/globals.css và ui_context.md: không hard-code mã màu, không khung mặt người, nút đỏ REC trung tâm.
+ */
+
+.stageFrame {
+  width: 100%;
+  max-width: 1080px;
+  min-height: calc(100dvh - 88px);
+  margin: 0 auto;
+  border-radius: var(--card);
+  border: 1px solid var(--hairline);
+  background: var(--ash-white);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Thanh đỉnh phòng phỏng vấn: thông tin phỏng vấn viên bên trái, đồng hồ + phụ đề + kết thúc bên phải */
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--ash-white);
+}
+
+.topLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.topTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.interviewerHeading {
+  font-size: var(--card-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--charred-ash);
+}
+
+.topMetaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stageTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 11px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--charred-ash);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.liveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 11px;
+  border-radius: var(--pill);
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--pill);
+  background: var(--status-success);
+  animation: livePulse 2s ease-in-out infinite;
+}
+
+.progressBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 11px;
+  border-radius: var(--pill);
+  background: var(--soft-ember);
+  color: var(--ember-core);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.topRight {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.timerChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--charred-ash);
+  font-size: var(--caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timerChipWarn {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.captionToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--pill);
+  border: 1px solid var(--border);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font-size: var(--caption);
+  font-weight: 500;
+}
+
+.captionToggleActive {
+  border-color: var(--charred-ash);
+  background: var(--charred-ash);
+  color: var(--ash-white);
+}
+
+.endButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--ember-core);
+  color: var(--ash-white);
+  font-size: var(--caption);
+  font-weight: 600;
+}
+
+.endButton:hover:not(:disabled) {
+  background: var(--coal);
+}
+
+.endButton:disabled,
+.captionToggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--pill);
+  border: 1px solid var(--border);
+  background: var(--ash-white);
+  color: var(--muted-ash);
+}
+
+.backLink:hover {
+  background: var(--surface);
+  color: var(--charred-ash);
+}
+
+/* Hộp thoại xác nhận kết thúc sớm gắn gọn ngay dưới thanh đỉnh */
+.confirmStrip {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.confirmText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 64ch;
+  font-size: var(--caption);
+  line-height: 1.45;
+}
+
+.confirmTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--body);
+  font-weight: 600;
+}
+
+/* Sân khấu trung tâm thoáng đãng: Quả cầu nhiệt HireUS + Trạng thái + Câu hỏi đồng bộ TTS */
+.centerStage {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 28px 28px;
+  gap: 24px;
+  text-align: center;
+  background:
+    radial-gradient(62% 52% at 50% 34%, var(--soft-ember) 0%, transparent 72%),
+    var(--ash-white);
+  overflow: hidden;
+}
+
+/* Khối quả cầu ánh sáng nhiệt chuẩn ui_context.md (--orb-bg + --orb-halo) */
+.orbWrap {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.orbHalo {
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, var(--blazing-ember) 0%, transparent 70%);
+  opacity: 0.34;
+  filter: blur(36px);
+  pointer-events: none;
+  transition: transform 180ms ease, opacity 220ms ease;
+}
+
+.orbRing {
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--spark-ash);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.orbSphere {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--glowing-cinder);
+  transition: transform 160ms ease;
+}
+
+.orbSphere::before {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  background:
+    radial-gradient(circle at 24% 20%, var(--ember-core) 0%, transparent 38%),
+    radial-gradient(circle at 80% 84%, var(--heat-yellow) 0%, transparent 58%),
+    radial-gradient(circle at 42% 38%, var(--blazing-ember) 0%, transparent 66%),
+    var(--glowing-cinder);
+  filter: blur(12px);
+}
+
+/* Trạng thái AI đang nói (câu đệm hoặc câu hỏi): nhịp thở ấm đều */
+.orbSpeaking .orbSphere {
+  animation: orbSpeak 2.1s ease-in-out infinite;
+}
+
+.orbSpeaking .orbHalo {
+  opacity: 0.5;
+  animation: haloSpeak 2.1s ease-in-out infinite;
+}
+
+.orbSpeaking .orbRing {
+  border-color: var(--glowing-cinder);
+  animation: ringRipple 2.1s ease-out infinite;
+}
+
+/* Trạng thái đang ghi âm: vòng cảm ứng âm lượng màu đỏ nổi bật */
+.orbRecording .orbHalo {
+  background: radial-gradient(circle at 50% 50%, var(--status-danger) 0%, transparent 70%);
+  opacity: 0.42;
+}
+
+.orbRecording .orbRing {
+  border-color: var(--status-danger);
+  animation: ringRipple 1.4s ease-out infinite;
+}
+
+/* Trạng thái đang chờ xử lý STT / Gemini / TTS */
+.orbThinking .orbSphere {
+  animation: orbThink 2.6s ease-in-out infinite;
+}
+
+.orbThinking .orbHalo {
+  opacity: 0.25;
+}
+
+/* Danh tính phỏng vấn viên & nhãn trạng thái ngay dưới quả cầu */
+.identityBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.interviewerName {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--charred-ash);
+}
+
+.interviewerRole {
+  font-size: var(--caption);
+  color: var(--muted-ash);
+}
+
+.statusText {
+  margin-top: 4px;
+  font-size: var(--caption);
+  font-weight: 600;
+  color: var(--muted-ash);
+}
+
+.statusSpeaking {
+  color: var(--ember-core);
+}
+
+.statusRecording {
+  color: var(--status-danger);
+}
+
+/* Vùng hiển thị câu hỏi trung tâm (chỉ xuất hiện đồng thời khi TTS bắt đầu phát) */
+.questionStage {
+  width: 100%;
+  max-width: 62ch;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.questionPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 12px;
+  border-radius: var(--pill);
+  background: var(--soft-ember);
+  color: var(--ember-core);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.leadInText {
+  font-size: var(--body);
+  line-height: 1.55;
+  color: var(--muted-ash);
+  text-wrap: balance;
+}
+
+.questionCopy {
+  font-size: clamp(16px, 2vw, 19px);
+  font-weight: 400;
+  line-height: 1.62;
+  color: var(--charred-ash);
+  text-wrap: balance;
+}
+
+.speakerPrefix {
+  font-weight: 600;
+  color: var(--ember-core);
+  margin-right: 6px;
+}
+
+.loadingCaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.loadingShimmer {
+  width: min(460px, 100%);
+  height: 14px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  animation: shimmerPulse 1.5s ease-in-out infinite;
+}
+
+.loadingShimmerShort {
+  width: min(300px, 78%);
+  height: 14px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  animation: shimmerPulse 1.5s ease-in-out infinite 0.2s;
+}
+
+/* Dải sóng âm giọng nói phản hồi real-time khi người dùng đang ghi âm */
+.liveWaveStrip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--pill);
+  background: var(--status-danger-bg);
+}
+
+.liveWaveBar {
+  width: 4px;
+  min-height: 6px;
+  border-radius: var(--pill);
+  background: var(--status-danger);
+  transition: height 80ms linear;
+}
+
+/* Cảnh báo gọn trong sân khấu (quá 3 phút, lỗi STT, lỗi mạng/AI) */
+.inlineAlert {
+  width: 100%;
+  max-width: 560px;
+  border-radius: var(--inner);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--caption);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.inlineAlertWarning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.inlineAlertDanger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+.inlineAlertHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: var(--body);
+}
+
+/* Thanh điều khiển đáy: chọn micro bên trái · Nút đỏ REC trung tâm · Nghe lại bên phải */
+.controlDock {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px 22px;
+  border-top: 1px solid var(--hairline);
+  background: var(--ash-white);
+}
+
+.dockLeft {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.dockCenter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dockRight {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.micSelectWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--pill);
+  border: 1px solid var(--border);
+  background: var(--ash-white);
+  color: var(--muted-ash);
+}
+
+.micSelect {
+  border: 0;
+  background: transparent;
+  color: var(--charred-ash);
+  font: inherit;
+  font-size: var(--caption);
+  font-weight: 500;
+  min-width: 0;
+  max-width: 180px;
+  text-overflow: ellipsis;
+  outline: none;
+}
+
+/* Nút đỏ REC trung tâm để bắt đầu và dừng trả lời bằng giọng nói */
+.recButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--status-danger);
+  color: var(--ash-white);
+  font-size: var(--body);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  transition: transform 140ms ease, filter 150ms ease, opacity 150ms ease;
+}
+
+.recButton:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.recButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.recButton:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.recDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ash-white);
+  flex: none;
+}
+
+.recStopSquare {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--ash-white);
+  flex: none;
+}
+
+/* Vòng sóng đỏ lan nhẹ khi đang ghi âm */
+.recButtonRecording::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: var(--pill);
+  border: 2px solid var(--status-danger);
+  opacity: 0.45;
+  animation: recPulse 1.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.repeatButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--pill);
+  border: 1px solid var(--border);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+  font-size: var(--caption);
+  font-weight: 500;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.repeatButton:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+.repeatButton:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes orbSpeak {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes haloSpeak {
+  0%, 100% { transform: scale(1); opacity: 0.38; }
+  50% { transform: scale(1.14); opacity: 0.56; }
+}
+
+@keyframes orbThink {
+  0%, 100% { transform: scale(0.97); opacity: 0.92; }
+  50% { transform: scale(1.02); opacity: 1; }
+}
+
+@keyframes ringRipple {
+  0% { transform: scale(0.96); opacity: 0.55; }
+  100% { transform: scale(1.26); opacity: 0; }
+}
+
+@keyframes recPulse {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.09, 1.24); opacity: 0; }
+}
+
+@keyframes shimmerPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@media (max-width: 780px) {
+  .stageFrame {
+    min-height: calc(100dvh - 32px);
+    border-radius: var(--inner);
+  }
+
+  .topBar {
+    padding: 14px 16px;
+  }
+
+  .centerStage {
+    padding: 24px 16px 20px;
+    gap: 18px;
+  }
+
+  .orbWrap {
+    width: 124px;
+    height: 124px;
+  }
+
+  .orbSphere {
+    width: 108px;
+    height: 108px;
+  }
+
+  .controlDock {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .dockLeft,
+  .dockRight {
+    justify-content: center;
+  }
+
+  .dockCenter {
+    order: -1;
+    width: 100%;
+  }
+
+  .recButton {
+    width: 100%;
+    max-width: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot,
+  .orbSpeaking .orbSphere,
+  .orbSpeaking .orbHalo,
+  .orbSpeaking .orbRing,
+  .orbRecording .orbRing,
+  .orbThinking .orbSphere,
+  .recButtonRecording::after,
+  .loadingShimmer,
+  .loadingShimmerShort {
+    animation: none;
+  }
+
+  .liveWaveBar,
+  .orbSphere,
+  .orbHalo,
+  .recButton {
+    transition: none;
+  }
+}

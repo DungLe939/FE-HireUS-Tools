@@ -1,0 +1,648 @@
+/* Khung trang công khai, không dùng thanh bên của khu vực đã đăng nhập. */
+.container {
+  --gutter: 32px;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.header,
+.header nav,
+.accountActions,
+.buttons,
+.brand,
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.header {
+  min-height: 88px;
+  justify-content: space-between;
+  font-weight: 500;
+  border-bottom: 1px solid var(--hairline);
+}
+.header nav {
+  gap: 32px;
+  color: var(--muted-ash);
+}
+
+/* Cụm hiển thị tài khoản đang đăng nhập và nút đăng xuất trên thanh đầu trang. */
+.accountActions {
+  max-width: 100%;
+  min-width: 0;
+}
+.accountBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: var(--pill);
+  background: var(--soft-ember);
+  color: var(--ember-core);
+  font-size: var(--caption);
+  font-weight: 500;
+}
+.accountEmail {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Giữ các cột thẳng với nội dung chính, chỉ nền chân trang chạy hết chiều ngang. */
+.container > header,
+.container > main,
+.footerGrid {
+  width: min(calc(100% - 2 * var(--gutter)), calc(1280px - 64px));
+  margin-inline: auto;
+}
+.footer {
+  margin-top: auto;
+  background:
+    radial-gradient(ellipse 60% 140% at 100% 110%, var(--coal), transparent 85%),
+    var(--charred-ash);
+  color: var(--ash-white);
+}
+.footerGrid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr auto;
+  gap: 32px;
+  padding-block: 40px;
+}
+.footerGrid h2 {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--card-title);
+  font-weight: 600;
+}
+.footerGrid ul {
+  list-style: none;
+}
+.footerGrid li a,
+.identity p,
+.credit {
+  color: var(--hairline);
+}
+.footerGrid li a {
+  gap: 8px;
+}
+.footerGrid li svg {
+  color: var(--spark-ash);
+}
+.footerGrid .brand svg {
+  color: var(--glowing-cinder);
+}
+.identity p {
+  margin: 8px 0 20px;
+  max-width: 24ch;
+  text-wrap: balance;
+}
+.identity .repository {
+  gap: 8px;
+  padding-inline: 16px;
+  border: 1px solid var(--muted-ash);
+  border-radius: var(--pill);
+  font-weight: 500;
+}
+.footer a:focus-visible {
+  outline-color: var(--spark-ash);
+}
+.footerGrid li a:hover {
+  color: var(--ash-white);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.footerGrid .repository:hover {
+  background: var(--soft-ember);
+  color: var(--charred-ash);
+}
+
+/* Dòng ghi công ngăn cách bằng đường kẻ mảnh trên nền tối. */
+.credit {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--ash-white) 20%, transparent);
+  padding: 20px var(--gutter);
+  font-size: var(--caption);
+  text-align: center;
+}
+.credit span + span {
+  padding-left: 16px;
+  border-left: 1px solid var(--muted-ash);
+}
+.brand {
+  font-size: var(--brand);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  gap: 8px;
+}
+.brand svg {
+  color: var(--ember-core);
+}
+.container a,
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  justify-content: center;
+}
+.primary,
+.secondary {
+  border-radius: var(--pill);
+  font-weight: 500;
+  padding: 8px 20px;
+  border: 1px solid var(--border);
+  background: var(--ash-white);
+  color: var(--charred-ash);
+}
+.primary {
+  border-color: transparent;
+  background: var(--charred-ash);
+  color: var(--ash-white);
+}
+.container a:hover,
+.primary:enabled:hover,
+.secondary:enabled:hover {
+  opacity: 0.85;
+}
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Tiêu đề và hành động chính đứng cạnh minh họa trên màn hình rộng. */
+.hero,
+.login {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: 56px 0;
+}
+.label {
+  color: var(--muted-ash);
+  font-size: var(--label);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.hero .label,
+.login .label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ember-core);
+}
+.hero .label::before,
+.login .label::before {
+  content: "";
+  width: 32px;
+  height: 1px;
+  background: currentColor;
+}
+.hero h1 {
+  font-size: var(--hero);
+  text-transform: uppercase;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.27;
+  margin-top: 20px;
+  text-wrap: balance;
+}
+.hero h1 span {
+  display: block;
+  color: var(--ember-core);
+}
+.intro {
+  color: var(--muted-ash);
+  margin: 20px 0 32px;
+  max-width: 440px;
+  line-height: 1.5;
+}
+
+/* Cụm minh họa co theo khung chứa, quầng sáng chỉ nằm sau hình tròn. */
+.art {
+  position: relative;
+  width: min(100%, 536px);
+  aspect-ratio: 1.14;
+  justify-self: center;
+  isolation: isolate;
+}
+.orb,
+.orb::after,
+.orb::before {
+  position: absolute;
+  border-radius: 50%;
+}
+.orb {
+  width: 76%;
+  aspect-ratio: 1;
+  left: 12%;
+  top: 7%;
+}
+.orb::before,
+.orb::after {
+  content: "";
+  inset: 0;
+}
+.orb::before {
+  background: radial-gradient(circle, var(--blazing-ember), transparent 70%);
+  opacity: 0.4;
+  filter: blur(70px);
+}
+.orb::after {
+  background:
+    radial-gradient(circle at 24% 20%, var(--ember-core), transparent 34%),
+    radial-gradient(circle at 80% 86%, var(--heat-yellow), transparent 56%),
+    radial-gradient(circle at 40% 38%, var(--blazing-ember), transparent 64%),
+    var(--glowing-cinder);
+  filter: blur(14px);
+}
+.paper,
+.art span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: var(--ash-white);
+  border: 1px solid var(--hairline);
+  border-radius: var(--card);
+}
+.paper {
+  width: 44%;
+  left: 28%;
+  top: 18%;
+  transform: rotate(9deg);
+}
+.paper svg {
+  width: 100%;
+}
+.art .case,
+.art .tick {
+  aspect-ratio: 1;
+}
+.art .case {
+  width: 16%;
+  left: 12%;
+  top: 23%;
+  transform: rotate(-12deg);
+  background: var(--soft-ember);
+  color: var(--ember-core);
+}
+.art .tick {
+  width: 13%;
+  top: 36%;
+  right: 18%;
+  background: var(--ember-core);
+  color: var(--ash-white);
+  border-radius: 50%;
+  border: 4px solid var(--ash-white);
+}
+.case svg,
+.tick svg {
+  width: 52%;
+  height: auto;
+}
+.art .sound {
+  width: 38%;
+  padding: 3%;
+  grid-template-columns: 1fr 3fr;
+  gap: 8%;
+  left: 14%;
+  bottom: 17%;
+  border-radius: var(--pill);
+  background: var(--charred-ash);
+  color: var(--spark-ash);
+  border: none;
+  transform: rotate(-6deg);
+}
+.sound svg {
+  width: 100%;
+  height: auto;
+}
+.spark {
+  position: absolute;
+  right: 10%;
+  top: 10%;
+  width: 9%;
+  height: auto;
+  color: var(--ember-core);
+}
+
+/* Các phân hệ và câu hỏi có thể đọc độc lập bằng bàn phím. */
+.section {
+  border-top: 1px solid var(--hairline);
+  padding-top: 40px;
+  margin-bottom: 120px;
+}
+.section h2,
+.login h1 {
+  font-size: var(--heading);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  margin: 12px 0 32px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.cards article {
+  background: var(--surface);
+  padding: 24px;
+  border-radius: var(--card);
+}
+.cards span {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: var(--ash-white);
+  border-radius: var(--inner);
+  color: var(--ember-core);
+}
+.cards h3 {
+  margin: 24px 0 8px;
+  font-size: var(--card-title);
+  font-weight: 600;
+}
+.cards p,
+.section details p {
+  color: var(--muted-ash);
+}
+.section details {
+  border-bottom: 1px solid var(--hairline);
+}
+.section summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 0;
+  font-weight: 500;
+  font-size: var(--card-title);
+}
+.section summary::-webkit-details-marker {
+  display: none;
+}
+.section details[open] svg {
+  transform: rotate(45deg);
+}
+.section details p {
+  padding-bottom: 24px;
+}
+
+/* Khối đăng nhập và trạng thái tài khoản; email dài tự xuống dòng, không tràn khung. */
+.login {
+  flex: 1;
+}
+.login section {
+  width: 100%;
+  max-width: 400px;
+  min-width: 0;
+  justify-self: center;
+  overflow-wrap: anywhere;
+}
+.login h1 {
+  margin-bottom: 0;
+}
+.login .primary,
+.login .secondary {
+  width: 100%;
+}
+.signedInActions {
+  display: grid;
+  gap: 12px;
+}
+.notice {
+  min-height: 64px;
+  margin-top: 16px;
+  font-size: var(--caption);
+}
+.notice:not(:empty) {
+  padding: 12px;
+  border-radius: var(--inner);
+  color: var(--status-warning);
+  background: var(--status-warning-bg);
+}
+
+/* Dùng nhãn cố định và giữ vùng bấm hiện mật khẩu đủ rộng trên điện thoại. */
+.emailForm {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.emailForm label {
+  margin-top: 8px;
+  font-weight: 500;
+}
+.emailForm input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--charred-ash);
+  border: 1px solid var(--border);
+  border-radius: var(--input-radius);
+  background: var(--ash-white);
+}
+.emailForm input:disabled {
+  background: var(--surface);
+  color: var(--muted-ash);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 48px;
+}
+.password button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted-ash);
+  border-radius: var(--input-radius);
+}
+.password button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.emailForm .primary {
+  margin-top: 12px;
+}
+
+/* Tách hai cách xác thực và phân biệt lỗi với trạng thái chờ xác nhận email thành công. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0;
+  color: var(--muted-ash);
+  font-size: var(--caption);
+}
+.divider::before,
+.divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--hairline);
+}
+.switchMode {
+  text-align: center;
+  margin-top: 8px;
+}
+.switchMode a {
+  color: var(--ember-core);
+  font-weight: 600;
+}
+.formError {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--inner);
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+.inbox {
+  margin-top: 16px;
+  display: grid;
+  gap: 16px;
+}
+.inboxNotice {
+  padding: 16px;
+  border-radius: var(--inner);
+  color: var(--status-success);
+  background: var(--status-success-bg);
+  display: grid;
+  gap: 8px;
+}
+.inboxHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.inboxEmail {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.inboxActions {
+  display: grid;
+  gap: 12px;
+}
+
+/* Các media query sắp theo thứ tự giảm dần để breakpoint nhỏ luôn ghi đè đúng. */
+@media (max-width: 980px) {
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .hero,
+  .login {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    text-align: center;
+  }
+  .hero .label,
+  .buttons {
+    justify-content: center;
+  }
+  .hero .intro {
+    margin-inline: auto;
+  }
+  .login .art {
+    grid-row: 2;
+    width: min(100%, 320px);
+  }
+  .header nav {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 960px) {
+  .footerGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .container {
+    --gutter: 20px;
+  }
+  .header {
+    padding: 12px 0;
+    gap: 8px;
+  }
+  .header nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: 24px;
+  }
+  .section {
+    margin-bottom: 64px;
+  }
+  .hero,
+  .login {
+    padding: 40px 0;
+  }
+  .art {
+    max-width: 400px;
+  }
+  .art .case,
+  .paper {
+    border-radius: var(--inner);
+  }
+}
+
+@media (max-width: 560px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .buttons a {
+    width: 100%;
+  }
+  .accountEmail {
+    max-width: 150px;
+  }
+  .footerGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding-block: 24px;
+  }
+  .credit {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .credit span + span {
+    border: 0;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .container a,
+  .primary,
+  .secondary {
+    transition: opacity 150ms ease;
+  }
+}

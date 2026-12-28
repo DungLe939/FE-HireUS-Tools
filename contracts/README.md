@@ -1,17 +1,20 @@
-# REST API Contract Boundary
+# Backend-owned API contracts và Frontend consumers
 
-Backend is the authoritative owner of the REST API contract. Frontend consumes the approved contract and does not define or modify its source.
+Backend sở hữu authoritative request/response/status/auth contracts; Frontend chỉ tiêu thụ, không tạo bản sao OpenAPI/schema có thể drift. Khi thay operation phải review input/output/errors/auth/ownership và thống nhất owner trước implementation.
 
-Before integrating an endpoint, identify the approved contract file in the Backend repository and record its repository-relative path plus the source commit, tag, or revision in the feature specification or change report.
+GR-FE-03 read-only reference: Backend integration candidate HEAD6821f57f4ba17f4a3f6321914e7d812eb0ce5966, official MERGE_HEAD57d558886cd01899be663c25b4646b0bab2fad11, staged source tree baseline04f52bd1557a5f3b3998d652964e5f03e5360b54. Contracts đang thuộc integration snapshot, không giả là đã có independent release tag. Hash từng file được lưu ở GR-FE-03 architecture/API evidence ngoài repository.
 
-If the contract does not specify the method, path, request and response shapes, error behavior, or authentication requirements needed by the task, leave those details unresolved and request Backend confirmation. Do not fabricate DTOs, endpoint conventions, or OpenAPI schemas.
+| Authoritative file trong Backend | Consumer Frontend | Nhóm API |
+| --- | --- | --- |
+| contracts/cv-v1.md | src/features/cv-builder/lib/cv-http-repository.ts | Templates/CV CRUD; UUID do server cấp; expectedUpdatedAt giữ nguyên |
+| contracts/auth-profile-v1.md | cv-profile-http-adapter.ts | Profile cá nhân đã xác thực |
+| contracts/achievements-v1.md | achievement-http-repository.ts | Achievement CRUD/GitHub metadata; snapshot CV độc lập |
+| contracts/seekerbot-v1.md | cv-ai-assistant-http-adapter.ts | AI server proxy cho selected CV content; không khóa AI trong Frontend |
+| contracts/job-matching.openapi.yaml | src/app/(app)/job-matching/_lib/job-matching-api.ts | PDF upload/analysis/retry/history/Skill Gap |
+| contracts/vmi.openapi.yaml | src/lib/vmi/api-client.ts qua Next BFF | VMI options/sessions/audio/transcribe/answers/report |
 
-Coordinate contract changes with Backend. Frontend may implement consumer types and adapters from an approved contract, but must not silently change the source contract or make a local copy that can drift.
+CV/Profile/Achievement dùng /api/v1 routes; Job Matching dùng /job-matching; VMI BFF /api/vmi forward /vmi. PDF là Next Node handler /api/cv-builder/export-pdf, không suy ra Nest PDF route.
 
-## Consumer SeekerBot
+Bearer auth và data ownership là trách nhiệm Backend theo từng contract; frontend API handlers còn phải tự auth/same-origin. Không xem page layout/Proxy là thay thế authorization. Migration/deployment notes trong Backend contract có thể là lịch sử; không suy chúng đã áp dụng hoặc runtime verified.
 
-Nguồn contract cho tích hợp này: ../Backend/contracts/seekerbot-v1.md. Backend sở hữu endpoint cùng request, response và lỗi. Tệp contract hiện ở working tree Backend, chưa có commit hoặc tag để cố định phiên bản; cần kiểm tra lại trước khi phát hành consumer. Frontend chỉ gửi mục CV được chọn, mode và yêu cầu người dùng qua NestJS.
-
-## Consumer Achievement Library
-
-Nguồn contract cho tích hợp này: `../Backend/contracts/achievements-v1.md` (phiên bản `1.0.0-proposed`, đang ở working tree Backend chờ migration `003` và `004` được áp dụng lên Supabase remote). Backend sở hữu toàn bộ endpoint `/api/v1/achievements`, payload, validation và RLS ownership qua Bearer token Supabase; Frontend chỉ tiêu thụ qua `src/features/cv-builder/lib/achievement-http-repository.ts` và giữ nguyên độc lập snapshot trong `CvDocument`.
+Outstanding source/requirement issues và owner được ghi trong GR-FE-03 report: PA02 confirmation vs one-step JM và OpenAPI legacy confirmation/DevUserIdHeader notes cần Backend/Tech Lead đối chiếu. Không sửa Frontend hoặc Backend để workaround PostgreSQL/VMI blockers.

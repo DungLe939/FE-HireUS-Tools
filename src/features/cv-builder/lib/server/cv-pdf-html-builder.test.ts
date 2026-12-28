@@ -30,6 +30,13 @@ describe("cv-pdf-html-builder", () => {
       expect(html).toContain("size: A4 portrait;");
       expect(html).toContain('font-feature-settings: "calt" 0, "case" 0, "liga" 0, "dlig" 0;');
       expect(html).toContain("data:font/ttf;base64,");
+      // Bảo đảm family khai báo trong PDF khớp font Inter được nhúng trước khi Chromium dựng trang.
+      const embeddedInterRule = html.indexOf('@font-face { font-family: "Inter";');
+      const activeInterOverride = html.indexOf(
+        ':root { --font-family-sans: "Inter", system-ui, sans-serif; }',
+      );
+      expect(embeddedInterRule).toBeGreaterThanOrEqual(0);
+      expect(activeInterOverride).toBeGreaterThan(embeddedInterRule);
       expect(html).toContain("font-weight: 400");
       expect(html).toContain("font-style: italic");
       expect(html).toContain("font-weight: 500");

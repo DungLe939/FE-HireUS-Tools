@@ -55,16 +55,16 @@ describe("LoginCard production navigation & prefetch regression", () => {
   it("điều hướng toàn trang tới path hợp lệ và chặn open redirect kể cả dot-segment", () => {
     const visited: string[] = [];
     expect(navigateAfterLogin("/cv-builder/new", (url) => visited.push(url))).toBe("/cv-builder/new");
-    expect(navigateAfterLogin("https://evil.test/steal", (url) => visited.push(url))).toBe("/cv-builder");
-    expect(navigateAfterLogin("//evil.test/steal", (url) => visited.push(url))).toBe("/cv-builder");
-    expect(navigateAfterLogin("/a/..//evil.test", (url) => visited.push(url))).toBe("/cv-builder");
-    expect(navigateAfterLogin("/a/%2e%2e//evil.test", (url) => visited.push(url))).toBe("/cv-builder");
+    expect(navigateAfterLogin("https://evil.test/steal", (url) => visited.push(url))).toBe("/dashboard");
+    expect(navigateAfterLogin("//evil.test/steal", (url) => visited.push(url))).toBe("/dashboard");
+    expect(navigateAfterLogin("/a/..//evil.test", (url) => visited.push(url))).toBe("/dashboard");
+    expect(navigateAfterLogin("/a/%2e%2e//evil.test", (url) => visited.push(url))).toBe("/dashboard");
     expect(visited).toEqual([
       "/cv-builder/new",
-      "/cv-builder",
-      "/cv-builder",
-      "/cv-builder",
-      "/cv-builder",
+      "/dashboard",
+      "/dashboard",
+      "/dashboard",
+      "/dashboard",
     ]);
   });
 });

@@ -233,6 +233,8 @@ export async function buildCvPdfHtmlDocument(
   <style>
 ${assets.fontCss}
 ${assets.globalsCss}
+/* Chọn đúng tên family của TTF nhúng thay vì "Inter Variable" không có trong tài liệu PDF. */
+:root { --font-family-sans: "Inter", system-ui, sans-serif; }
 ${compiledTemplateCss}
 ${nativePrintCss}
   </style>

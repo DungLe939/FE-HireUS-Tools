@@ -1,26 +1,22 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import "@fontsource-variable/inter";
+import { JobMatchingTasksProvider } from "@/components/job-matching/background-tasks-provider";
 import { AuthProvider } from "@/lib/auth/auth-provider";
 import { cvBuilderMessages } from "@/features/cv-builder/i18n/vi";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600"],
-});
-
+// Metadata chung giữ tên HireUS và mô tả CV Builder đã được dùng trước khi tích hợp route groups.
 export const metadata: Metadata = {
-  title: cvBuilderMessages.metadata.appTitle,
+  title: { default: cvBuilderMessages.metadata.appTitle, template: "%s | HireUS Tools" },
   description: cvBuilderMessages.metadata.appDescription,
 };
 
+// AuthProvider bao ngoài hàng đợi Job Matching để mọi phân hệ đọc cùng phiên và epoch tài khoản.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={inter.variable}>
+    <html lang="vi" data-scroll-behavior="smooth">
       <body>
-        {/* Bọc AuthProvider dùng chung để mọi route đọc cùng phiên Supabase Auth. */}
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider><JobMatchingTasksProvider>{children}</JobMatchingTasksProvider></AuthProvider>
       </body>
     </html>
   );

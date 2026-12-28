@@ -1,35 +1,12 @@
-# Quickstart: CV Builder Core
+# CV Builder — Current Candidate Quickstart
 
-## Prerequisites
+Tài liệu này thay hướng dẫn demo trước integration; bản trước được lưu trong GR-FE-03 evidence. Xem [README](../../README.md) và [CV/PDF guide](../../docs/cv-builder-pdf.md).
 
-- Node.js 24.15.0 and npm 11.12.1 were present during implementation.
-- Install dependencies using the repository's existing lockfile only if the local node_modules directory is absent. This feature adds no package.
+1. Tại candidate root, dùng npm ci khi chuẩn bị dependency sạch theo lockfile; cấu hình local từ .env.example mà không ghi đè .env.local đã có.
+2. Chạy npm run dev và mở public landing /. Login/signup qua /login; sau authentication về safe deep link hoặc /dashboard. Guest không mở trực tiếp protected editor.
+3. Mở /cv-builder/new; thay họ tên/email/URL và kiểm tra validation/live preview. Đổi template không đổi nội dung.
+4. Nhấn Save để tạo CV qua Backend; mở /cv-builder/[id] sau khi server cấp UUID. Không có cam kết autosave. Conflict/error giữ draft.
+5. Sao chép Achievement vào CV và kiểm tra snapshot độc lập; AI suggestion chỉ Apply/Dismiss/Undo theo trạng thái hợp lệ và không tự Save.
+6. Xuất PDF dùng current draft/template qua Node Chromium handler; lỗi không mất CV. Không coi PDF local PASS là ATS/OS sandbox acceptance.
 
-## Run the application
-
-1. From the Frontend repository root, run: npm run dev
-2. Open http://localhost:3000. The root entry opens the CV Builder.
-3. The editor route is /cv-builder.
-
-## Manual acceptance flow
-
-1. Confirm the interface copy is Vietnamese and the initial preview uses Modern Clean.
-2. Edit the full name and summary; confirm the preview updates immediately without a reload.
-3. Clear the full name and blur the input; confirm the required-field message appears.
-4. Enter an invalid email, then a valid email; confirm the error appears and clears.
-5. Add and remove an education, experience, project, skill and link item; confirm the preview mirrors each change.
-6. Enter a non-HTTP/HTTPS URL and confirm it is not a clickable preview link.
-7. Switch to Engineering Project-Focused and back; confirm all CV content is preserved.
-8. Remove all entries from a section; confirm no empty section or invented content appears.
-9. At a narrow mobile width, switch between the editor and preview without horizontal page scrolling.
-10. Confirm the interface always indicates this demo draft is not saved. Reload and verify that no saved-success state or persistent record is claimed.
-
-## Repository checks
-
-Run these commands from the repository root:
-
-- npm run lint
-- npx tsc --noEmit
-- npm run build
-
-There is no configured automated test runner in the current Frontend repository. The interaction checks above are manual acceptance checks.
+Các bước ghi Backend/database hoặc real AI cần môi trường/approval tương ứng. Unit/mock commands: npm run lint; npx tsc --noEmit --incremental false; npm test; npm run build. Không có script npm run test:e2e. Browser/fullstack/real OAuth evidence thuộc checkpoint riêng.

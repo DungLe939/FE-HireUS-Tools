@@ -1,3 +1,5 @@
+> **Ghi chú GR-FE-03 (26/12/2026): tài liệu lịch sử.** Nội dung dưới ghi lại core/demo hoặc checkpoint cũ, không là current setup, approved behavior hoặc integrated verification. Xem [README hiện tại](../../README.md) và [CV/PDF guide](../../docs/cv-builder-pdf.md); source hierarchy ở PROJECT_SOURCES.md. Không kế thừa claims runtime/counter cũ cho candidate hiện tại.
+
 # Implementation Plan: CV Builder Core — Editor, Live Preview and Two Templates
 
 **Branch**: 001-cv-builder-core (Spec Kit directory; Git branch remains main) | **Date**: 2026-11-14 | **Spec**: specs/001-cv-builder-core/spec.md

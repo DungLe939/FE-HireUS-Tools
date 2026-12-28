@@ -1,48 +1,68 @@
-# HireUS Frontend
+# HireUS Tools — Frontend integration candidate
 
-Ứng dụng Frontend dùng Next.js App Router, React, TypeScript và CSS Modules. Route `/` chuyển đến `/cv-builder`.
+Ứng dụng Next.js App Router cho CV Builder, Achievement Library, SeekerBot, Job Matching/Skill Gap và Voice Mock Interview (VMI). Job Tracking là module riêng, chưa có source trong Frontend candidate này.
 
-## Chạy ứng dụng
+## Stack và cài đặt
 
-- Cài dependency từ lockfile bằng `npm ci` khi chưa có `node_modules`.
-- Khởi động bằng `npm run dev`.
-- Mở `http://localhost:3000`.
+Baseline lockfile: Next.js/eslint-config-next16.5.1, React/React DOM19.3.0, TypeScript5.9.3, Supabase SSR/client, CSS Modules, Inter, lucide-react, Vitest4.1.12 và playwright-core1.66.0. ESLint9.39.5 được giữ theo EXC-FE-ESLINT-001 đã duyệt, hết hạn25/01/2027 00:00+07; EOL risk vẫn mở. Xem [testing/deployment](docs/testing-deployment.md).
 
-CV Builder mặc định bắt đầu với CV trống và cho phép chọn thêm CV ví dụ để chỉnh sửa. Dữ liệu ví dụ không lấy từ Profile. Nội dung chỉ tồn tại trong React state; tải lại trang sẽ xóa thay đổi. Khi thay nguồn khởi tạo có dữ liệu, ứng dụng yêu cầu xác nhận. Trình duyệt cảnh báo trước thao tác rời trang đầy đủ khi bản nháp đã đổi. SeekerBot có thể gọi Backend local trong development; Profile, Save/Open và auto-save chưa thuộc Frontend flow hiện tại.
+Dùng Node/npm tương thích installed package engines; environment kiểm tra baseline là Node24.15.0/npm11.12.1. Chạy từ thư mục Frontend candidate đã được cấp phép:
 
-## Kiểm tra
+```powershell
+# Cài đúng lockfile khi chuẩn bị môi trường, không dùng force hoặc legacy peer overrides.
+npm ci
+# Tạo cấu hình local từ template; tự nhập public settings bằng cơ chế quản lý cấu hình của bạn.
+if (-not (Test-Path -LiteralPath '.env.local')) { Copy-Item .env.example .env.local }
+# Khởi động development server sau khi cấu hình đúng Supabase và Backend.
+npm run dev
+```
 
-- `npm run lint` chạy ESLint.
-- `npx tsc --noEmit` kiểm tra TypeScript.
-- `npm test` chạy unit test bằng Vitest cho model trống, thao tác danh sách bất biến, validation, dữ liệu preview, template và dirty state.
-- `npm run build` tạo bản production.
+Không ghi đè .env.local đã có. NEXT_PUBLIC_* được đóng vào browser bundle tại build; chỉ chứa public URL/publishable key. Không đặt Supabase service-role, database, Google Client Secret hoặc AI keys trong Frontend. Xem [.env.example](.env.example) và [kiến trúc/auth/API](docs/architecture-api.md).
 
-Vitest là dev dependency vì Frontend chưa có test runner. Không thêm môi trường DOM hoặc thư viện test UI; thao tác tương tác trên trình duyệt vẫn cần kiểm tra thủ công.
+## Routes và authentication
 
-## Print Preview
+| URL | Ownership / boundary |
+| --- | --- |
+| / | Public landing, route group(public) |
+| /login | Một entry point cho login/signup/email/Google OAuth |
+| /auth/callback | Supabase PKCE code exchange, safe redirect |
+| /dashboard | Protected App Shell home |
+| /cv-builder, /cv-builder/new, /cv-builder/[id] | Protected CV list/editor |
+| /job-matching | Protected Job Matching/Skill Gap |
+| /vmi và /vmi/[sessionId]/{mic-check,room,report} | Protected VMI |
+| POST /api/cv-builder/export-pdf | Node handler tự auth + same-origin |
+| GET/POST /api/vmi/[...path] | BFF tự auth; POST cùng origin |
 
-Print Preview tải Paged.js khi người dùng mở chế độ này để phân trang HTML của template thành các trang A4 và báo đúng số trang. Nó nhận cùng `CvDocument` và template đã chọn trong workspace. Nút Xuất PDF dùng `html2canvas` để kết xuất từng trang và `jsPDF` để tạo, tải tệp trực tiếp; luồng này không mở hộp thoại in của trình duyệt. Hai thư viện chỉ được tải khi người dùng yêu cầu xuất. Các trang PDF hiện là ảnh raster nên văn bản trong file chưa thể chọn hoặc tìm kiếm. Type declaration tối thiểu của Paged.js nằm tại `src/types/pagedjs.d.ts`.
+Sau authentication, safe deep link thuộc allowlist được giữ cả pathname/query; mặc định /dashboard. Signup chưa có authenticated session vẫn cần xác nhận email. Cấu hình Supabase Redirect URLs cho origin Frontend + /auth/callback; SITE_URL phải là origin tin cậy, dùng nhất quán hostname trong PKCE flow. Google OAuth mới source/mock verified, chưa real-provider acceptance.
 
-## SeekerBot
+## Backend dependency và features
 
-Composer SeekerBot nhận một dòng yêu cầu và tự suy ra mục CV phù hợp. Kết quả được hiển thị để xem trước; CV chỉ thay đổi khi người dùng nhấn **Áp dụng gợi ý vào CV**. Sau đó có thể hoàn tác thay đổi gần nhất nếu mục đó chưa được sửa tiếp. Khung chỉ hiển thị trạng thái xử lý, hướng dẫn trả về và nội dung trước/sau; không hiển thị suy luận nội bộ của mô hình. Trong development, tạo `.env.local` từ `.env.example`, đặt `NEXT_PUBLIC_API_BASE_URL=http://localhost:3001` và `NEXT_PUBLIC_SEEKERBOT_MODE=backend`, rồi khởi động lại Next.js. Khi đã đăng nhập Supabase Auth, adapter SeekerBot tự đính kèm `Authorization: Bearer <access_token>` (và refresh token 1 lần nếu nhận `401`). API key AI chỉ nằm trong Backend `.env`; lỗi Backend không tự chuyển sang dữ liệu demo.
+CV/Profile/Achievement/SeekerBot và Job Matching gọi NestJS bằng Bearer access token; NEXT_PUBLIC_API_BASE_URL mặc định localhost:3001. Backend sở hữu contracts và dữ liệu; Frontend auth/Proxy không thay authorization Backend. VMI đi qua BFF cùng origin, ưu tiên BACKEND_URL rồi VMI_BACKEND_URL, public API base và fallback127.0.0.1:3001. Không khởi tạo/sync database hoặc sửa Backend để chạy Frontend.
 
-## Xác thực Supabase & Lưu CV theo tài khoản (Stage 9.5A–9.5B)
+CV creation/edit/preview/template/save, Achievement snapshot và SeekerBot explicit review được mô tả trong [CV/PDF guide](docs/cv-builder-pdf.md). **Save là thao tác tường minh**, không hứa autosave. Account epoch loại stale responses khi logout/account switch; lỗi Backend không được báo thành lưu thành công hoặc fallback dữ liệu demo cho tài khoản đã đăng nhập.
 
-- **Biến môi trường công khai (`.env.local`, sao chép từ `.env.example`):**
-  - `NEXT_PUBLIC_API_BASE_URL=http://localhost:3001`
-  - `NEXT_PUBLIC_SUPABASE_URL=https://vnweiekdhponsnfwgurk.supabase.co`
-  - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...` (chỉ dùng Publishable Key của cùng project với Backend; tuyệt đối không đặt `service_role`, secret key hay mật khẩu DB ở Frontend).
-- **Routes & Session:**
-  - `/login` hỗ trợ đăng nhập Email/Password và Google OAuth PKCE qua `/auth/callback`.
-  - `src/proxy.ts` (theo chuẩn Next.js 16 `proxy`) làm mới cookie phiên Supabase qua `@supabase/ssr`; trong `next build` / production, các route `/cv-builder` chưa đăng nhập sẽ chuyển hướng sang `/login?next=...`.
-- **Chế độ lưu dữ liệu:**
-  - Khi đã đăng nhập (`authenticated`), CV Dashboard, Workspace và Profile Auto-fill (`GET /api/v1/me/profile`) dùng trực tiếp Backend API (`http://localhost:3001/api/v1/cvs`, `/api/v1/cv-templates`), giữ nguyên chuỗi `updatedAt` có microsecond từ PostgreSQL và xử lý xung đột `409 CV_REVISION_CONFLICT` mà không tự ghi đè hay fallback về `localStorage` / Profile fixture.
-  - Khi đăng xuất hoặc chuyển sang tài khoản khác, dữ liệu CV cũ trong state UI được dọn sạch ngay lập tức; khi phiên hết hạn (`401`), bản nháp đang chỉnh sửa vẫn được giữ để người dùng đăng nhập lại và lưu tiếp.
-  - `Development Storage` chỉ hoạt động khi chưa đăng nhập trong `NODE_ENV=development` và người dùng bật opt-in thủ công.
-- **Kiểm thử trình duyệt thật (`scripts/verify-tc-cv-01-real.mjs`):**
-  - Mặc định không tự chạy ghi dữ liệu thật; chỉ chạy sau khi database owner áp dụng migration `003` và `004` trên Supabase remote:
-    ```powershell
-    $env:TC_CV_01_ALLOW_REAL_RUN = "true"
-    node scripts/verify-tc-cv-01-real.mjs
-    ```
+Job Matching hiện thực dùng create-analysis một bước, retry, history và Skill Gap. **Gap còn mở:** PA02 FR-JM-11 yêu cầu xác nhận extraction trước scoring, trong khi Backend contract/source ghi bỏ cổng xác nhận; cần Dũng/Tech Lead đối chiếu nguồn phê duyệt. Tài liệu này mô tả implementation, không sửa yêu cầu PA02 để hợp thức hóa gap. Job Matching không phải Job Tracking.
+
+VMI UI và BFF được bảo toàn; production fail-closed/owner isolation phải được kiểm chứng ở Backend checkpoint riêng. Không có Frontend workaround cho PostgreSQL/VMI blockers.
+
+## PDF và kiểm tra
+
+PDF production path là server-side Playwright Chromium qua POST /api/cv-builder/export-pdf; cần Chromium executable ở server và traced font/CSS assets. Không dùng html2canvas/jsPDF raster helper làm đường export production. Sandbox được requested, OS enforcement chưa independently verified; ATS compatibility đầy đủ chưa được chứng minh.
+
+```powershell
+# Chạy lint, strict types và toàn bộ Vitest trong candidate.
+npm run lint
+npx tsc --noEmit --incremental false
+npm test
+# Build trước khi chạy Next production server local.
+npm run build
+npm run start
+```
+
+Không có script npm run test:e2e trong manifest. Browser smoke/PDF runtime evidence là checkpoint riêng, không suy từ build/test PASS. Real scripts có thể ghi dữ liệu và chỉ chạy với approval/môi trường cô lập; xem [testing/deployment](docs/testing-deployment.md).
+
+## Nguồn và giới hạn
+
+[PROJECT_SOURCES.md](PROJECT_SOURCES.md) phân loại PA01 context, PA02 v1.1 business requirements, PA03 design, PA04 evidence. ADRs GR-FE-01.2A.1/1.2B giữ public root/unified auth/App Shell. [SESSION_HANDOFF.md](SESSION_HANDOFF.md) và core specs giữ lịch sử, không thay current candidate verification.
+
+OPEN: real OAuth, real fullstack/cross-user runtime isolation, Backend/VMI production security, OS Chromium sandbox, Job Tracking independent verification, supported ESLint upgrade và requirement gap Job Matching nêu trên. Candidate này chưa được nghiệm thu production release.

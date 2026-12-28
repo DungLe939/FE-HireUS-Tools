@@ -312,4 +312,3 @@ describe("createHttpAchievementRepository", () => {
     expect(confirmed.techStack).toEqual(["Next.js", "TypeScript"]);
   });
 });
-

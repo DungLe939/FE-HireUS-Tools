@@ -1,0 +1,155 @@
+/* Kiểu dáng trang Bảng điều khiển (/dashboard) sử dụng toàn bộ token từ globals.css theo ui_context.md. */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.sectionLabel {
+  font-size: var(--label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  color: var(--muted-ash);
+}
+
+.title {
+  font-size: var(--title);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--charred-ash);
+}
+
+.meta {
+  font-size: var(--caption);
+  color: var(--muted-ash);
+}
+
+.intro {
+  font-size: var(--body);
+  line-height: 1.5;
+  color: var(--muted-ash);
+  max-width: 640px;
+}
+
+/* Lưới thẻ co giãn tự động theo chiều ngang, tránh tràn ngang ở màn hình 360px. */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.card {
+  flex: 1 1 280px;
+  min-width: 0;
+  min-height: 220px;
+  padding: 24px;
+  border-radius: var(--card);
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cardActive {
+  background: var(--ash-white);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.iconBox {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--inner);
+  background: var(--soft-ember);
+  color: var(--ember-core);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.iconBoxMuted {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--inner);
+  background: var(--ash-white);
+  border: 1px solid var(--hairline);
+  color: var(--muted-ash);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.statusBadge {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: var(--pill);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.statusActive {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.statusPending {
+  background: var(--ash-white);
+  border: 1px solid var(--hairline);
+  color: var(--muted-ash);
+}
+
+.cardTitle {
+  font-size: var(--card-title);
+  font-weight: 600;
+  color: var(--charred-ash);
+}
+
+.cardDesc {
+  font-size: var(--body);
+  line-height: 1.5;
+  color: var(--muted-ash);
+}
+
+.cardActions {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.primaryLink {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--pill);
+  background: var(--charred-ash);
+  color: var(--ash-white);
+  font-size: var(--body);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.primaryLink:hover {
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .primaryLink {
+    transition: opacity 150ms ease;
+  }
+}
