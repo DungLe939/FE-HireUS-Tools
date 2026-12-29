@@ -94,25 +94,50 @@
   overflow-x: clip;
 }
 
-/* Bố cục danh sách + chi tiết (list + detail) nối liền bằng đường kẻ hairline 1px. */
+/* Bố cục danh sách + chi tiết (list + detail) nối liền bằng đường kẻ hairline 1px; không wrap trên desktop để trượt cột mượt. */
 .columns {
   flex: 1;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 1px;
   background: var(--hairline);
   min-height: 100%;
 }
 
+/* Cột danh sách cố định chiều rộng nội dung bên trong để khi trượt đóng/mở không bị co nhảy chữ. */
 .listColumn {
-  flex: 1 1 320px;
-  max-width: 420px;
+  flex: 0 0 340px;
+  max-width: 340px;
   min-width: 0;
   background: var(--ash-white);
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.listColumnInner {
+  width: 340px;
+  max-width: 100%;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Trạng thái thu gọn trên desktop: co mượt chiều rộng về 0 và khử gap 1px bằng margin-right âm. */
+.listColumnCollapsed {
+  flex-basis: 0;
+  max-width: 0;
+  margin-right: -1px;
+  pointer-events: none;
+}
+
+.listColumnCollapsed .listColumnInner {
+  opacity: 0;
+  transform: translateX(-16px);
 }
 
 .detailColumn {
@@ -142,6 +167,23 @@
   .railButton {
     transition: filter 150ms ease;
   }
+
+  /* Chuyển động trượt mượt khi đóng/mở cột lịch sử mà không gây giật bố cục. */
+  .listColumn {
+    transition:
+      flex-basis 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      max-width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      margin-right 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      margin-bottom 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .listColumnInner {
+    transition:
+      opacity 180ms ease,
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      padding 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 /* Trên màn hình desktop, ghim thanh Icon Rail cố định bên trái khi cuộn nội dung dài. */
@@ -158,6 +200,10 @@
 @media (max-width: 900px) {
   .frame {
     flex-direction: column;
+  }
+
+  .columns {
+    flex-wrap: wrap;
   }
 
   .rail {
@@ -178,7 +224,36 @@
     margin-left: auto;
   }
 
-  .listColumn,
+  /* Trên màn hình nhỏ, cột lịch sử đóng/mở mượt theo chiều dọc bằng grid-template-rows. */
+  .listColumn {
+    flex: 0 0 100%;
+    max-width: none;
+    display: grid;
+    grid-template-rows: 1fr;
+  }
+
+  .listColumnInner {
+    width: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding: 16px;
+    transform: translateY(0);
+  }
+
+  .listColumnCollapsed {
+    flex-basis: 100%;
+    max-width: none;
+    margin-right: 0;
+    margin-bottom: -1px;
+    grid-template-rows: 0fr;
+  }
+
+  .listColumnCollapsed .listColumnInner {
+    padding-top: 0;
+    padding-bottom: 0;
+    transform: translateY(-8px);
+  }
+
   .detailColumn {
     flex-basis: 100%;
     max-width: none;
@@ -191,7 +266,16 @@
     padding: 10px 12px;
   }
 
-  .listColumn,
+  .listColumnInner {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .listColumnCollapsed .listColumnInner {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
   .detailColumn,
   .panel {
     padding: 16px;
