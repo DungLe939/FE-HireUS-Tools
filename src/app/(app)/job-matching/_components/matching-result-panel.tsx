@@ -16,6 +16,13 @@ import type {
   ClassificationLevel,
   MatchingRequirement,
 } from "../_lib/job-matching-types";
+
+import {
+  fetchAnalysisReport,
+  formatJobMatchingError,
+  type AnalysisExportFormat,
+} from "../_lib/job-matching-api";
+
 import {
   CLASSIFICATION_LABELS,
   CV_SECTION_LABELS,
@@ -341,6 +348,9 @@ export function MatchingResultPanel({
   const [searchFocusNonce, setSearchFocusNonce] = useState(0);
   const [isMobileViewerOpen, setIsMobileViewerOpen] = useState(false);
 
+  const [exportingFormat, setExportingFormat] = useState<AnalysisExportFormat | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+
   // Lọc danh sách cột trái theo đúng 3 nút duy nhất: Cần bổ sung | Đã đạt | Tất cả.
   const visibleRequirements = useMemo(() => {
     if (filter === "gaps") {
@@ -471,6 +481,36 @@ export function MatchingResultPanel({
     setIsMobileViewerOpen(true);
   };
 
+  // Tải báo cáo của phiên phân tích đang mở.
+  const handleExport = async (format: AnalysisExportFormat) => {
+    setExportingFormat(format);
+    setExportError(null);
+
+    try {
+      // Lấy file từ API và tạo liên kết tải xuống tạm thời.
+      const file = await fetchAnalysisReport(detail.id, format);
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `bao-cao-cv-jd.${format}`;
+      document.body.append(link);
+
+      try {
+        link.click();
+      } finally {
+        // Dọn dẹp liên kết và giải phóng URL tạm thời.
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch (error) {
+      // Hiển thị lỗi mà không ảnh hưởng đến kết quả phân tích.
+      setExportError(formatJobMatchingError(error).message);
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
   return (
     <div className={s.rwWrap}>
       <div className={s.rwSplit}>
@@ -541,6 +581,32 @@ export function MatchingResultPanel({
                   </button>
                 )}
             </div>
+
+            {/* Chỉ phiên đã lưu và đã chấm điểm mới có báo cáo tải từ API. */}
+            {detail.persisted !== false && detail.status === "matched" && (
+              <>
+                <div className={s.chipRow} role="group" aria-label={c.exportLabel}>
+                  {(["md", "json"] as const).map((format) => (
+                    <button
+                      key={format}
+                      type="button"
+                      className={s.btnSecondary}
+                      disabled={exportingFormat !== null}
+                      onClick={() => void handleExport(format)}
+                    >
+                      {exportingFormat === format
+                        ? c.exportLoading
+                        : c.exportButtons[format]}
+                    </button>
+                  ))}
+                </div>
+                {exportError && (
+                  <p className={s.inlineErrorText} role="alert">
+                    {exportError}
+                  </p>
+                )}
+              </>
+            )}
 
             {isActuallyCapped && (
               <div className={s.capCallout}>
