@@ -94,6 +94,22 @@ export async function fetchUploadedCvBlob(
     },
   );
 }
+export type AnalysisExportFormat = "md" | "json";
+
+// Tải nội dung tệp từ phiên đã lưu.
+export function fetchAnalysisReport(
+  analysisId: string,
+  format: AnalysisExportFormat,
+): Promise<Blob> {
+  return fetchBackendWithBrowserAuth<Blob>(
+    `/job-matching/analyses/${encodeURIComponent(analysisId)}/export?format=${format}`,
+    {
+      method: "GET",
+      parseAs: "blob",
+      timeoutMs: READ_TIMEOUT_MS,
+    },
+  );
+}
 
 // Tải lên một tệp CV PDF mới vào bucket riêng tư cv-uploads (POST /job-matching/cvs).
 export async function uploadCvPdf(file: File): Promise<UploadedCvResponse> {
